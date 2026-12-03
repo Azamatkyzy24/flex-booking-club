@@ -7,6 +7,7 @@ import { money, statusOf } from "@/lib/gym";
 import { TrainerLink } from "@/components/gym/TrainerLink";
 import { AnnouncementBanner } from "@/components/gym/AnnouncementBanner";
 import { useT } from "@/lib/i18n";
+import { AssistantWidget } from "@/components/gym/AssistantWidget";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -77,6 +78,8 @@ function Home() {
             booked={g.bookings.some((b) => b.sessionId === s.id && !b.cancelled)} />)}
         </div>
       </section>
+
+      <AssistantWidget />
     </main>
   );
 }
