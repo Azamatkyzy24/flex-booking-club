@@ -1,16 +1,19 @@
 import { Badge } from "@/components/ui/badge";
 import type { BookingStatus } from "@/lib/gym";
+import { currentLang, formatDate, useT } from "@/lib/i18n";
 
-export const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+/** Date and time in the language the page is shown in. */
+export const fmtDate = (iso: string) => formatDate(currentLang(), iso);
 
 export function Loading() {
-  return <div className="py-24 text-center text-muted-foreground">Loading…</div>;
+  const { t } = useT();
+  return <div className="py-24 text-center text-muted-foreground">{t("common.loading")}</div>;
 }
 
 export function StatusBadge({ status }: { status: BookingStatus }) {
+  const { t } = useT();
   const v = status === "upcoming" ? "default" : status === "cancelled" ? "destructive" : "secondary";
-  return <Badge variant={v} className="capitalize">{status}</Badge>;
+  return <Badge variant={v}>{t(`status.${status}`)}</Badge>;
 }
 
 export function Row({ k, v, strong }: { k: string; v: React.ReactNode; strong?: boolean }) {

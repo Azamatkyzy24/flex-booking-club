@@ -6,6 +6,7 @@ import { useGym } from "@/lib/store";
 import { money, statusOf } from "@/lib/gym";
 import { TrainerLink } from "@/components/gym/TrainerLink";
 import { AnnouncementBanner } from "@/components/gym/AnnouncementBanner";
+import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const g = useGym();
+  const { t } = useT();
   if (!g) return <Loading />;
   const now = Date.now();
   const upcoming = g.bookings.flatMap((b) => {
@@ -33,14 +35,14 @@ function Home() {
   return (
     <main className="mx-auto max-w-6xl space-y-10 px-4 pb-24 pt-6 md:pb-12">
       <section className="bg-hero rounded-3xl border border-border p-6 md:p-10">
-        <p className="text-sm font-semibold text-primary">Welcome back</p>
-        <h1 className="mt-1 text-3xl font-bold md:text-5xl">Hey {g.name.split(" ")[0]}, ready to move?</h1>
+        <p className="text-sm font-semibold text-primary">{t("home.welcome")}</p>
+        <h1 className="mt-1 text-3xl font-bold md:text-5xl">{t("home.hello", { name: g.name.split(" ")[0] ?? "" })}</h1>
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <Button asChild size="lg" className="h-12 px-8 text-base font-bold">
-            <Link to="/workouts">Book a Workout</Link>
+            <Link to="/workouts">{t("home.book")}</Link>
           </Button>
           <Link to="/wallet" className="rounded-xl bg-background/50 px-4 py-2">
-            <span className="block text-xs text-muted-foreground">Wallet balance</span>
+            <span className="block text-xs text-muted-foreground">{t("home.balance")}</span>
             <span className="text-xl font-bold">{money(g.balance)}</span>
           </Link>
         </div>
@@ -49,9 +51,9 @@ function Home() {
       <AnnouncementBanner />
 
       <section>
-        <h2 className="mb-4 text-xl font-bold">Upcoming bookings</h2>
+        <h2 className="mb-4 text-xl font-bold">{t("home.upcoming")}</h2>
         {upcoming.length === 0 ? (
-          <p className="text-muted-foreground">No upcoming bookings yet.</p>
+          <p className="text-muted-foreground">{t("home.noUpcoming")}</p>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {upcoming.map(({ b, s }) => (
@@ -69,7 +71,7 @@ function Home() {
       </section>
 
       <section>
-        <h2 className="mb-4 text-xl font-bold">Popular classes</h2>
+        <h2 className="mb-4 text-xl font-bold">{t("home.popular")}</h2>
         <div className="grid gap-4 md:grid-cols-3">
           {popular.map((s) => <SessionCard key={s.id} s={s}
             booked={g.bookings.some((b) => b.sessionId === s.id && !b.cancelled)} />)}

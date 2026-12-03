@@ -19,6 +19,7 @@ import { changePassword, removeAvatar, signOut, updateMemberProfile, uploadAvata
 import { AVATAR_TYPES, cleanName, validateAvatarFile, validateMemberName, validatePassword, PASSWORD_MIN } from "@/lib/profile";
 import { MemberAvatar } from "@/components/gym/MemberAvatar";
 import { activeMembership, money, visitsLeft } from "@/lib/gym";
+import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -48,6 +49,7 @@ function Profile() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const { t, tp } = useT();
 
   if (!g) return <Loading />;
 
@@ -56,22 +58,22 @@ function Profile() {
   const accountItems = [
     {
       to: "/bookings",
-      label: "My Bookings",
-      description: `${g.bookings.length} bookings`,
+      label: t("profile.bookings"),
+      description: tp("profile.bookingsCount", g.bookings.length),
       icon: CalendarCheck,
     },
     {
       to: "/membership",
-      label: "Membership",
+      label: t("profile.membership"),
       description: ms
-        ? `${ms.planName} · ${visitsLeft(g, ms)} of ${ms.visits} visits left`
-        : "Single visits (pay per session)",
+        ? t("profile.visitsLeft", { plan: ms.planName, left: visitsLeft(g, ms), total: ms.visits })
+        : t("profile.single"),
       icon: Ticket,
     },
     {
       to: "/wallet",
-      label: "Wallet",
-      description: `${money(g.balance)} available balance`,
+      label: t("profile.wallet"),
+      description: t("profile.available", { amount: money(g.balance) }),
       icon: Wallet,
     },
   ] as const;
@@ -83,13 +85,13 @@ function Profile() {
       await signOut();
       navigate({ to: "/login", replace: true });
     } catch {
-      toast.error("Could not log out. Please try again.");
+      toast.error(t("profile.logoutFailed"));
       setBusy(false);
     }
   };
 
   return (
-    <Page title="Profile">
+    <Page title={t("profile.title")}>
       <div className="max-w-md rounded-2xl border border-border bg-card p-6">
 
         {/* Personal information */}
@@ -99,10 +101,10 @@ function Profile() {
           <EditProfileForm name={g.name} onDone={() => setEditing(false)} />
         ) : (
           <>
-            <Row k="Name" v={g.name} />
-            <Row k="Email" v={g.email} />
+            <Row k={t("profile.name")} v={g.name} />
+            <Row k={t("common.email")} v={g.email} />
             <Button variant="outline" size="sm" className="mt-3" onClick={() => setEditing(true)}>
-              <Pencil className="mr-1 h-4 w-4" /> Edit profile
+              <Pencil className="mr-1 h-4 w-4" /> {t("profile.edit")}
             </Button>
           </>
         )}
@@ -110,7 +112,7 @@ function Profile() {
         {/* Account navigation */}
         <div className="mt-6 border-t border-border pt-5">
           <h2 className="mb-3 text-sm font-bold text-muted-foreground">
-            My Account
+            {t("profile.myAccount")}
           </h2>
 
           <div className="space-y-3">
@@ -149,7 +151,7 @@ function Profile() {
           disabled={busy}
           className="mt-6 w-full border-destructive/40 text-destructive hover:bg-destructive/10"
         >
-          {busy ? "Logging out…" : "Log out"}
+          {busy ? t("profile.loggingOut") : t("profile.logout")}
         </Button>
 
       </div>
@@ -161,6 +163,7 @@ const inputCls =
 
 /* ---------- Edit name ---------- */
 function EditProfileForm({ name, onDone }: { name: string; onDone: () => void }) {
+  const { t, msg } = useT();
   const [value, setValue] = useState(name);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -168,15 +171,15 @@ function EditProfileForm({ name, onDone }: { name: string; onDone: () => void })
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const problem = validateMemberName(value);
-    if (problem) { setError(problem); return; }
+    if (problem) { setError(msg(problem)); return; }
     if (cleanName(value) === name) { onDone(); return; }
     setSaving(true);
     try {
       await updateMemberProfile(value);
-      toast.success("Profile saved.");
+      toast.success(t("profile.saved"));
       onDone();
     } catch (err) {
-      setError((err as Error).message);
+      setError(msg((err as Error).message));
     } finally {
       setSaving(false);
     }
@@ -184,14 +187,14 @@ function EditProfileForm({ name, onDone }: { name: string; onDone: () => void })
 
   return (
     <form onSubmit={save} className="space-y-3">
-      <label htmlFor="profile-name" className="block text-sm font-semibold">Full name</label>
+      <label htmlFor="profile-name" className="block text-sm font-semibold">{t("profile.fullName")}</label>
       <input id="profile-name" className={inputCls} value={value} maxLength={60}
         onChange={(e) => { setValue(e.target.value); setError(null); }} aria-invalid={!!error} />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <p className="text-xs text-muted-foreground">Email is your login and cannot be changed here.</p>
+      <p className="text-xs text-muted-foreground">{t("profile.emailNote")}</p>
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
-        <Button type="button" size="sm" variant="outline" onClick={onDone} disabled={saving}>Cancel</Button>
+        <Button type="submit" size="sm" disabled={saving}>{saving ? t("common.saving") : t("common.save")}</Button>
+        <Button type="button" size="sm" variant="outline" onClick={onDone} disabled={saving}>{t("common.cancel")}</Button>
       </div>
     </form>
   );
@@ -199,6 +202,7 @@ function EditProfileForm({ name, onDone }: { name: string; onDone: () => void })
 
 /* ---------- Change password ---------- */
 function ChangePasswordForm() {
+  const { t, msg } = useT();
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -210,14 +214,14 @@ function ChangePasswordForm() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const problem = validatePassword(pw, confirm);
-    if (problem) { setError(problem); return; }
+    if (problem) { setError(msg(problem)); return; }
     setSaving(true);
     try {
       await changePassword(pw);
-      toast.success("Password changed.");
+      toast.success(t("profile.passwordChanged"));
       close();
     } catch (err) {
-      setError((err as Error).message);
+      setError(msg((err as Error).message));
     } finally {
       setSaving(false);
     }
@@ -226,22 +230,22 @@ function ChangePasswordForm() {
   if (!open) {
     return (
       <Button variant="ghost" size="sm" className="mt-2 px-0 text-muted-foreground" onClick={() => setOpen(true)}>
-        Change password
+        {t("profile.changePassword")}
       </Button>
     );
   }
 
   return (
     <form onSubmit={save} className="mt-4 space-y-3 border-t border-border pt-4">
-      <h2 className="text-sm font-bold">Change password</h2>
-      <input type="password" autoComplete="new-password" placeholder={`New password (min ${PASSWORD_MIN})`}
-        aria-label="New password" className={inputCls} value={pw} onChange={(e) => { setPw(e.target.value); setError(null); }} />
-      <input type="password" autoComplete="new-password" placeholder="Repeat new password"
-        aria-label="Repeat new password" className={inputCls} value={confirm} onChange={(e) => { setConfirm(e.target.value); setError(null); }} />
+      <h2 className="text-sm font-bold">{t("profile.changePassword")}</h2>
+      <input type="password" autoComplete="new-password" placeholder={t("profile.newPassword", { n: PASSWORD_MIN })}
+        aria-label={t("profile.newPassword", { n: PASSWORD_MIN })} className={inputCls} value={pw} onChange={(e) => { setPw(e.target.value); setError(null); }} />
+      <input type="password" autoComplete="new-password" placeholder={t("profile.repeatPassword")}
+        aria-label={t("profile.repeatPassword")} className={inputCls} value={confirm} onChange={(e) => { setConfirm(e.target.value); setError(null); }} />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={saving}>{saving ? "Saving…" : "Change password"}</Button>
-        <Button type="button" size="sm" variant="outline" onClick={close} disabled={saving}>Cancel</Button>
+        <Button type="submit" size="sm" disabled={saving}>{saving ? t("common.saving") : t("profile.changePassword")}</Button>
+        <Button type="button" size="sm" variant="outline" onClick={close} disabled={saving}>{t("common.cancel")}</Button>
       </div>
     </form>
   );
@@ -249,6 +253,7 @@ function ChangePasswordForm() {
 
 /* ---------- Profile photo ---------- */
 function AvatarPicker({ name, url }: { name: string; url?: string | null | undefined }) {
+  const { t, msg } = useT();
   const input = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
 
@@ -257,13 +262,13 @@ function AvatarPicker({ name, url }: { name: string; url?: string | null | undef
     e.target.value = ""; // so choosing the same file again still works
     if (!file) return;
     const problem = validateAvatarFile(file);
-    if (problem) { toast.error(problem); return; }
+    if (problem) { toast.error(msg(problem)); return; }
     setSaving(true);
     try {
       await uploadAvatar(file);
-      toast.success("Photo updated.");
+      toast.success(t("profile.photoUpdated"));
     } catch (err) {
-      toast.error((err as Error).message);
+      toast.error(msg((err as Error).message));
     } finally {
       setSaving(false);
     }
@@ -273,9 +278,9 @@ function AvatarPicker({ name, url }: { name: string; url?: string | null | undef
     setSaving(true);
     try {
       await removeAvatar();
-      toast.success("Photo removed.");
+      toast.success(t("profile.photoRemoved"));
     } catch (err) {
-      toast.error((err as Error).message);
+      toast.error(msg((err as Error).message));
     } finally {
       setSaving(false);
     }
@@ -287,14 +292,14 @@ function AvatarPicker({ name, url }: { name: string; url?: string | null | undef
       <div className="flex flex-col items-start gap-1">
         <input ref={input} type="file" accept={AVATAR_TYPES.join(",")} className="hidden" onChange={pick} aria-label="Upload profile photo" />
         <Button type="button" size="sm" variant="outline" disabled={saving} onClick={() => input.current?.click()}>
-          <Camera className="mr-1 h-4 w-4" /> {saving ? "Saving…" : url ? "Change photo" : "Add photo"}
+          <Camera className="mr-1 h-4 w-4" /> {saving ? t("common.saving") : url ? t("profile.changePhoto") : t("profile.addPhoto")}
         </Button>
         {url && (
           <Button type="button" size="sm" variant="ghost" className="px-2 text-muted-foreground" disabled={saving} onClick={remove}>
-            Remove photo
+            {t("profile.removePhoto")}
           </Button>
         )}
-        <p className="text-xs text-muted-foreground">JPG, PNG or WEBP, up to 2 MB.</p>
+        <p className="text-xs text-muted-foreground">{t("profile.photoHint")}</p>
       </div>
     </div>
   );

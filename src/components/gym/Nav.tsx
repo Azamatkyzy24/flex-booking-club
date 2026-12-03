@@ -13,24 +13,26 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { MemberAvatar } from "@/components/gym/MemberAvatar";
+import { LanguageSwitcher } from "@/components/gym/LanguageSwitcher";
+import { useT, type Key } from "@/lib/i18n";
 
 const baseItems = [
-  { to: "/", label: "Home", icon: Home },
-  { to: "/workouts", label: "Workouts", icon: Dumbbell },
-  { to: "/trainers", label: "Trainers", icon: Users },
-  { to: "/news", label: "News", icon: Newspaper },
-  { to: "/profile", label: "Profile", icon: User },
-] as const;
+  { to: "/", label: "nav.home", icon: Home },
+  { to: "/workouts", label: "nav.workouts", icon: Dumbbell },
+  { to: "/trainers", label: "nav.trainers", icon: Users },
+  { to: "/news", label: "nav.news", icon: Newspaper },
+  { to: "/profile", label: "nav.profile", icon: User },
+] satisfies { to: string; label: Key; icon: typeof Home }[];
 
 const trainerItem = {
   to: "/trainer",
-  label: "Trainer",
+  label: "nav.trainer",
   icon: LayoutDashboard,
 } as const;
 
 const adminItem = {
   to: "/admin",
-  label: "Admin",
+  label: "nav.admin",
   icon: ShieldCheck,
 } as const;
 
@@ -38,6 +40,7 @@ export function Nav() {
   const g = useGym();
   const { trainerId } = useTrainerId();
   const { isAdmin } = useIsAdmin();
+  const { t } = useT();
 
   const items = [
     ...baseItems,
@@ -62,11 +65,13 @@ export function Nav() {
                 className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
                 activeProps={{ className: "bg-secondary !text-primary" }}
               >
-                {i.label}
+                {t(i.label)}
               </Link>
             ))}
           </nav>
 
+          <div className="flex items-center gap-2">
+          <LanguageSwitcher />
           {g && (
             <Link
               to="/profile"
@@ -79,6 +84,7 @@ export function Nav() {
               </span>
             </Link>
           )}
+          </div>
         </div>
       </header>
 
@@ -100,7 +106,7 @@ export function Nav() {
           >
             <i.icon className="h-5 w-5" />
             <span className="max-w-full truncate">
-              {i.label}
+              {t(i.label)}
             </span>
           </Link>
         ))}
