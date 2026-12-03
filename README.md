@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Lecture day and time | **[Friday 9:00 - 12:00]** |
+| Lecture day and time | **Friday 9:00 - 12:00** |
 | Team number | 10 |
 | Project name | Gym Booking System (GymFlow) |
 
@@ -73,7 +73,7 @@ npm run dev
 
 Open http://localhost:8080.
 
-- **Database.** The repository contains `.env` with the public URL and the public (publishable) key of the team's Supabase project, so the app works straight after `npm install`. There are no passwords or private keys in the repository. `.env.example` lists every variable.
+- **Database.** Copy `.env.example` to `.env` (`cp .env.example .env`, on Windows `copy .env.example .env`). It already contains the public URL and the public (publishable) key of the team's Supabase project, so the app works straight after `npm install`. There are no passwords or private keys in the repository, and `.env` itself is ignored by git.
 - **Accounts.** Passwords are not stored in the repository. Register a new account on the site. To log in as a trainer, register with the email of a trainer from the database (for example `liam.chen@gymflow.example`); the trainer role is linked automatically. A user becomes an admin only when the team adds the role in the database (SQL in `seed/README (1).md`). Demo admin and trainer accounts are not stored here.
 - **Demo data.** See `seed/README (1).md`. The scripts `seed/seed_trainer_classes.sql` (30 classes that match each trainer's specialty, until 26 Dec 2026) and `seed/seed_news.sql` (8 news items) are run in the Supabase SQL Editor and can be run again safely.
 - **Tests and build.** `npm test` runs 132 automated tests in 10 files. `npm run build` makes the production build.
@@ -81,7 +81,7 @@ Open http://localhost:8080.
 
 ## Known limitations
 
-- **Building a new database.** The files in `drizzle/migrations/` record every change to our database, and we run them in the Supabase SQL Editor. On an empty Supabase project they do not build the whole database by themselves: a few base objects (the `user_roles` table, the `members.user_id` column and the `current_member_id()` function) were created by Lovable Cloud before the first migration file. Use the team's Supabase project (the default `.env`) to run the system.
+- **Building a new database.** The files in `drizzle/migrations/` record every change to our database, and we run them in the Supabase SQL Editor. On an empty Supabase project they do not build the whole database by themselves: a few base objects (the `user_roles` table, the `members.user_id` column and the `current_member_id()` function) were created by Lovable Cloud before the first migration file. Use the team's Supabase project (the values in `.env.example`) to run the system.
 - No real payment provider is connected. Wallet top-up is for demonstration.
 - Messages about trainer cancellations and reschedules appear within about a minute (the page checks every 60 seconds). There are no email or SMS notifications.
 - The translations are not finished (see the table above).
