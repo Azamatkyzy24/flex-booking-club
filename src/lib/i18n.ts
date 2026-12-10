@@ -35,6 +35,7 @@ const en = {
   // workouts + session card
   "workouts.title": "Browse Workouts", "workouts.all": "All", "workouts.anyDate": "Any date",
   "workouts.none": "No sessions match these filters.",
+  "workouts.search": "Search by class, trainer or type", "workouts.searchLabel": "Search workouts",
   "card.spotsLeft": "{n} spot left|{n} spots left", "card.cancelled": "Cancelled",
   "card.spotOpened": "A spot opened up — book it before it's gone!", "card.booked": "{booked}/{capacity} booked",
   "card.deposit": "Deposit {amount}", "card.isBooked": "Booked", "card.onWaitlist": "On waitlist",
@@ -102,6 +103,7 @@ const ru: Dict = {
   "home.popular": "Популярные занятия",
   "workouts.title": "Тренировки", "workouts.all": "Все", "workouts.anyDate": "Любая дата",
   "workouts.none": "Нет занятий по этим фильтрам.",
+  "workouts.search": "Поиск по занятию, тренеру или типу", "workouts.searchLabel": "Поиск тренировок",
   "card.spotsLeft": "Осталось {n} место|Осталось {n} места|Осталось {n} мест", "card.cancelled": "Отменено",
   "card.spotOpened": "Освободилось место — успейте записаться!", "card.booked": "Записано {booked}/{capacity}",
   "card.deposit": "Депозит {amount}", "card.isBooked": "Вы записаны", "card.onWaitlist": "В листе ожидания",
@@ -161,6 +163,7 @@ const kk: Dict = {
   "home.popular": "Танымал сабақтар",
   "workouts.title": "Жаттығулар", "workouts.all": "Барлығы", "workouts.anyDate": "Кез келген күн",
   "workouts.none": "Бұл сүзгілер бойынша сабақ жоқ.",
+  "workouts.search": "Сабақ, жаттықтырушы немесе түрі бойынша іздеу", "workouts.searchLabel": "Жаттығуларды іздеу",
   "card.spotsLeft": "{n} орын қалды", "card.cancelled": "Бас тартылды",
   "card.spotOpened": "Орын босады — үлгеріп жазылыңыз!", "card.booked": "{booked}/{capacity} жазылды",
   "card.deposit": "Депозит {amount}", "card.isBooked": "Жазылдыңыз", "card.onWaitlist": "Күту тізімінде",

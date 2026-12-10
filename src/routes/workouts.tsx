@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { searchSessions } from "@/lib/search";
 import { SessionCard } from "@/components/gym/SessionCard";
 import { Loading, Page } from "@/components/gym/format";
 import { useGym } from "@/lib/store";
@@ -24,6 +27,7 @@ function Workouts() {
   const g = useGym();
   const [type, setType] = useState("All");
   const [date, setDate] = useState("All");
+  const [query, setQuery] = useState("");
   const { t: tr, date: fmt } = useT();
   if (!g) return <Loading />;
   const now = Date.now();
@@ -31,9 +35,16 @@ function Workouts() {
     .sort((a, b) => a.start.localeCompare(b.start));
   const dayKey = (iso: string) => new Date(iso).toDateString();
   const days = [...new Set(future.map((s) => dayKey(s.start)))];
-  const list = future.filter((s) => (type === "All" || s.type === type) && (date === "All" || dayKey(s.start) === date));
+  const list = searchSessions(
+    future.filter((s) => (type === "All" || s.type === type) && (date === "All" || dayKey(s.start) === date)),
+    query,
+  );
   return (
     <Page title={tr("workouts.title")}>
+      <div className="relative mb-4 max-w-md">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("workouts.search")} aria-label={tr("workouts.searchLabel")} className="pl-9" />
+      </div>
       <div className="mb-3 flex flex-wrap gap-2">
         {["All", "Group Class", "Personal Training"].map((t) => (
           <button key={t} className={chip(type === t)} onClick={() => setType(t)}>{t === "All" ? tr("workouts.all") : tr(`type.${t}` as Key)}</button>

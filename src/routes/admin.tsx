@@ -29,9 +29,11 @@ function AdminPage() {
   const [log, setLog] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [sessions, setSessions] = useState<Row[]>([]);
+  const [editing, setEditing] = useState<Row | null>(null);
 
   const load = useCallback(async () => {
-    const [b, w, l] = await Promise.all([
+    const [b, w, l, ss] = await Promise.all([
       db
         .from("bookings")
         .select("*, members(full_name,email), workouts(*)")
@@ -42,10 +44,17 @@ function AdminPage() {
         .select("*, members(full_name,email), workouts(*)")
         .order("created_at", { ascending: true }),
       db.from("audit_log").select("*").order("created_at", { ascending: false }).limit(20),
+      db
+        .from("workouts")
+        .select("*, trainers(full_name)")
+        .is("cancelled_at", null)
+        .gt("start_time", new Date().toISOString())
+        .order("start_time", { ascending: true }),
     ]);
     if (b.error) toast.error(b.error.message); else setBookings(b.data ?? []);
     if (w.error) toast.error(w.error.message); else setWaitlist(w.data ?? []);
     if (l.error) toast.error(l.error.message); else setLog(l.data ?? []);
+    if (ss.error) toast.error(ss.error.message); else setSessions(ss.data ?? []);
   }, []);
 
   useEffect(() => {
@@ -89,14 +98,48 @@ function AdminPage() {
   return (
     <Page title="Admin">
       <div className="mb-8">
-        {showForm ? (
-          <NewSessionForm onDone={() => setShowForm(false)} />
+        {editing ? (
+          <SessionForm
+            key={editing.workout_id}
+            workout={editing}
+            hasBookings={bookings.some((b) => b.workout_id === editing.workout_id)}
+            onDone={() => { setEditing(null); void load(); }}
+          />
+        ) : showForm ? (
+          <SessionForm onDone={() => { setShowForm(false); void load(); }} />
         ) : (
           <Button onClick={() => setShowForm(true)}>+ Create session</Button>
         )}
       </div>
 
       <AdminStats />
+
+      <h2 className="mb-3 text-xl font-bold">Upcoming sessions</h2>
+      {sessions.length === 0 && <p className="mb-8 text-muted-foreground">No upcoming sessions.</p>}
+      <div className="mb-8 divide-y divide-border rounded-2xl border border-border bg-card">
+        {sessions.map((w) => {
+          const taken = bookings.filter((b) => b.workout_id === w.workout_id).length;
+          return (
+            <div key={w.workout_id} className="flex items-center justify-between gap-3 p-4">
+              <div>
+                <p className="font-semibold">{workoutLabel(w, w.workout_id)}</p>
+                <p className="text-xs text-muted-foreground">
+                  {w.trainers?.full_name ?? `Trainer ${w.trainer_id}`} · {w.category} · {fmtDate(w.start_time)} ·{" "}
+                  {taken}/{w.capacity} booked · ${w.price}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => { setShowForm(false); setEditing(w); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+              >
+                Edit
+              </Button>
+            </div>
+          );
+        })}
+      </div>
 
       <h2 className="mb-3 text-xl font-bold">Waitlist</h2>
       {groups.size === 0 && <p className="mb-8 text-muted-foreground">Waitlist is empty.</p>}
@@ -206,13 +249,31 @@ function Field({ label, id, wide, children }: { label: string; id: string; wide?
   );
 }
 
-function NewSessionForm({ onDone }: { onDone: () => void }) {
+/** "yyyy-MM-ddTHH:mm" in the browser's own time zone, the format <input type="datetime-local"> needs. */
+function toLocalInput(iso: string) {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** Create a session (no `workout`) or edit an upcoming one. */
+function SessionForm({ workout, hasBookings = false, onDone }: { workout?: Row; hasBookings?: boolean; onDone: () => void }) {
   const [trainers, setTrainers] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
+  const editing = !!workout;
   const [f, setF] = useState({
-    trainerId: "", title: "", category: "Group Class", start: "",
-    duration: "60", capacity: "1", price: "10", deposit: "5", description: "",
+    trainerId: workout ? String(workout.trainer_id) : "",
+    title: workout?.title ?? "",
+    category: workout?.category ?? "Group Class",
+    start: workout ? toLocalInput(workout.start_time) : "",
+    duration: workout ? String(workout.duration_minutes) : "60",
+    capacity: workout ? String(workout.capacity) : "1",
+    price: workout ? String(workout.price) : "10",
+    deposit: workout ? String(workout.deposit_amount) : "5",
+    description: workout?.description ?? "",
   });
+  // With bookings, members already paid for the time, type and price: only title, description and capacity may change.
+  const locked = editing && hasBookings;
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF((p) => ({ ...p, [k]: e.target.value }));
 
@@ -221,24 +282,27 @@ function NewSessionForm({ onDone }: { onDone: () => void }) {
       const { data, error } = await db.from("trainers").select("trainer_id, full_name").order("full_name");
       if (error) { toast.error(error.message); return; }
       setTrainers(data ?? []);
-      if (data?.length) setF((p) => ({ ...p, trainerId: String(data[0].trainer_id) }));
+      if (data?.length && !editing) setF((p) => ({ ...p, trainerId: String(data[0].trainer_id) }));
     })();
-  }, []);
+  }, [editing]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!f.start) { toast.error("Pick a start date and time."); return; }
     setBusy(true);
     try {
-      const { error } = await db.rpc("admin_create_workout", {
-        p_trainer_id: Number(f.trainerId), p_title: f.title, p_category: f.category,
+      const args = {
+        p_title: f.title, p_category: f.category,
         p_start: new Date(f.start).toISOString(), p_duration: Number(f.duration),
         p_capacity: Number(f.capacity), p_price: Number(f.price), p_deposit: Number(f.deposit),
         p_description: f.description || null,
-      });
+      };
+      const { error } = editing
+        ? await db.rpc("admin_update_workout", { p_workout_id: workout.workout_id, ...args })
+        : await db.rpc("admin_create_workout", { p_trainer_id: Number(f.trainerId), ...args });
       if (error) throw new Error(error.message);
-      await refreshGym(); // so the new session shows up on the Workouts page
-      toast.success("Session created.");
+      await refreshGym(); // so the change shows up on the Workouts page
+      toast.success(editing ? "Session updated." : "Session created.");
       onDone();
     } catch (err) {
       toast.error((err as Error).message);
@@ -249,42 +313,53 @@ function NewSessionForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form onSubmit={submit} className="grid gap-4 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2">
+      {editing && (
+        <p className="text-sm font-semibold sm:col-span-2">
+          Edit session #{workout.workout_id}
+          {locked && (
+            <span className="mt-1 block text-xs font-normal text-muted-foreground">
+              This session has bookings, so only the title, description and capacity can change. To change the time, cancel
+              the bookings first or ask the trainer to reschedule.
+            </span>
+          )}
+        </p>
+      )}
       <Field label="Title" id="s-title">
         <input id="s-title" className={inputCls} value={f.title} onChange={set("title")} placeholder="Morning HIIT" required />
       </Field>
       <Field label="Trainer" id="s-trainer">
-        <select id="s-trainer" className={inputCls} value={f.trainerId} onChange={set("trainerId")} required>
+        <select id="s-trainer" className={inputCls} value={f.trainerId} onChange={set("trainerId")} required disabled={editing}>
           {trainers.map((t) => (
             <option key={t.trainer_id} value={t.trainer_id}>{t.full_name}</option>
           ))}
         </select>
       </Field>
       <Field label="Type" id="s-cat">
-        <select id="s-cat" className={inputCls} value={f.category} onChange={set("category")}>
+        <select id="s-cat" className={inputCls} value={f.category} onChange={set("category")} disabled={locked}>
           <option>Group Class</option>
           <option>Personal Training</option>
         </select>
       </Field>
       <Field label="Start" id="s-start">
-        <input id="s-start" type="datetime-local" className={inputCls} value={f.start} onChange={set("start")} required />
+        <input id="s-start" type="datetime-local" className={inputCls} value={f.start} onChange={set("start")} required disabled={locked} />
       </Field>
       <Field label="Duration (minutes)" id="s-dur">
-        <input id="s-dur" type="number" min={15} max={240} className={inputCls} value={f.duration} onChange={set("duration")} />
+        <input id="s-dur" type="number" min={15} max={240} className={inputCls} value={f.duration} onChange={set("duration")} disabled={locked} />
       </Field>
       <Field label="Capacity (spots)" id="s-cap">
         <input id="s-cap" type="number" min={1} max={50} className={inputCls} value={f.capacity} onChange={set("capacity")} />
       </Field>
       <Field label="Price ($)" id="s-price">
-        <input id="s-price" type="number" min={1} step="0.5" className={inputCls} value={f.price} onChange={set("price")} />
+        <input id="s-price" type="number" min={1} step="0.5" className={inputCls} value={f.price} onChange={set("price")} disabled={locked} />
       </Field>
       <Field label="Deposit ($)" id="s-dep">
-        <input id="s-dep" type="number" min={0} step="0.5" className={inputCls} value={f.deposit} onChange={set("deposit")} />
+        <input id="s-dep" type="number" min={0} step="0.5" className={inputCls} value={f.deposit} onChange={set("deposit")} disabled={locked} />
       </Field>
       <Field label="Description (optional)" id="s-desc" wide>
         <textarea id="s-desc" rows={2} maxLength={500} className={inputCls} value={f.description} onChange={set("description")} />
       </Field>
       <div className="flex gap-2 sm:col-span-2">
-        <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Create session"}</Button>
+        <Button type="submit" disabled={busy}>{busy ? "Saving…" : editing ? "Save changes" : "Create session"}</Button>
         <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
       </div>
     </form>
