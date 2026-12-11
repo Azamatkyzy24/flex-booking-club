@@ -8,6 +8,7 @@ import { TrainerLink } from "@/components/gym/TrainerLink";
 import { AnnouncementBanner } from "@/components/gym/AnnouncementBanner";
 import { useT } from "@/lib/i18n";
 import { AssistantWidget } from "@/components/gym/AssistantWidget";
+import { tc, tn } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -37,7 +38,7 @@ function Home() {
     <main className="mx-auto max-w-6xl space-y-10 px-4 pb-24 pt-6 md:pb-12">
       <section className="bg-hero rounded-3xl border border-border p-6 md:p-10">
         <p className="text-sm font-semibold text-primary">{t("home.welcome")}</p>
-        <h1 className="mt-1 text-3xl font-bold md:text-5xl">{t("home.hello", { name: g.name.split(" ")[0] ?? "" })}</h1>
+        <h1 className="mt-1 text-3xl font-bold md:text-5xl">{t("home.hello", { name: tn(g.name).split(" ")[0] ?? "" })}</h1>
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <Button asChild size="lg" className="h-12 px-8 text-base font-bold">
             <Link to="/workouts">{t("home.book")}</Link>
@@ -61,7 +62,7 @@ function Home() {
               <article key={b.id}
                 className="flex items-center justify-between rounded-2xl border border-border bg-card p-4 hover:border-primary">
                 <div>
-                  <p className="font-bold"><Link to="/bookings/$id" params={{ id: b.id }} className="hover:text-primary">{s.name}</Link></p>
+                  <p className="font-bold"><Link to="/bookings/$id" params={{ id: b.id }} className="hover:text-primary">{tc(s.name)}</Link></p>
                   <p className="text-sm text-muted-foreground">{fmtDate(s.start)} · <TrainerLink session={s} /></p>
                 </div>
                 <StatusBadge status="upcoming" />

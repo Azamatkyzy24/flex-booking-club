@@ -5,6 +5,7 @@ import { Loading, Page, fmtDate } from "@/components/gym/format";
 import { topUpWallet, useGym } from "@/lib/store";
 import { money } from "@/lib/gym";
 import { useT, type Key } from "@/lib/i18n";
+import { tc } from "@/lib/i18n";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({ meta: [
@@ -42,7 +43,7 @@ function WalletPage() {
         {g.txs.map((tx) => (
           <div key={tx.id} className="flex items-center justify-between p-4">
             <div>
-              <p className="font-semibold">{tx.label}</p>
+              <p className="font-semibold">{tx.label.split(" · ").map((part) => tc(part)).join(" · ")}</p>
               <p className="text-xs text-muted-foreground">{txType(tx.type)} · {fmtDate(tx.date)}</p>
             </div>
             <p className={`font-bold ${tx.amount < 0 ? "text-destructive" : "text-primary"}`}>

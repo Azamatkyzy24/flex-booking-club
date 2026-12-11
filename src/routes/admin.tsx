@@ -6,6 +6,7 @@ import { Loading, Page, fmtDate } from "@/components/gym/format";
 import { supabase } from "@/integrations/supabase/client";
 import { refreshGym } from "@/lib/store";
 import { AdminStats } from "@/components/gym/AdminStats";
+import { T, tc, tn } from "@/lib/i18n";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Admin — GymFlow" }] }),
@@ -19,7 +20,7 @@ const db = supabase as any;
 type Row = any;
 
 function workoutLabel(w: Row | null | undefined, id: number) {
-  return w?.title ?? w?.name ?? w?.class_name ?? `Workout #${id}`;
+  return tc(w?.title ?? w?.name ?? w?.class_name) || T("Workout #{id}", { id });
 }
 
 function AdminPage() {
@@ -70,7 +71,7 @@ function AdminPage() {
     setBusy(true);
     try {
       const { error } = await call();
-      if (error) toast.error(error.message);
+      if (error) toast.error(T(error.message));
       else toast.success(okMsg);
       await load();
     } finally {
@@ -81,8 +82,8 @@ function AdminPage() {
   if (allowed === null) return <Loading />;
   if (!allowed) {
     return (
-      <Page title="Admin">
-        <p className="text-muted-foreground">Access denied. This page is for administrators only.</p>
+      <Page title={T("Admin")}>
+        <p className="text-muted-foreground">{T("Access denied. This page is for administrators only.")}</p>
       </Page>
     );
   }
@@ -96,7 +97,7 @@ function AdminPage() {
   }
 
   return (
-    <Page title="Admin">
+    <Page title={T("Admin")}>
       <div className="mb-8">
         {editing ? (
           <SessionForm
@@ -108,14 +109,14 @@ function AdminPage() {
         ) : showForm ? (
           <SessionForm onDone={() => { setShowForm(false); void load(); }} />
         ) : (
-          <Button onClick={() => setShowForm(true)}>+ Create session</Button>
+          <Button onClick={() => setShowForm(true)}>+ {T("Create session")}</Button>
         )}
       </div>
 
       <AdminStats />
 
-      <h2 className="mb-3 text-xl font-bold">Upcoming sessions</h2>
-      {sessions.length === 0 && <p className="mb-8 text-muted-foreground">No upcoming sessions.</p>}
+      <h2 className="mb-3 text-xl font-bold">{T("Upcoming sessions")}</h2>
+      {sessions.length === 0 && <p className="mb-8 text-muted-foreground">{T("No upcoming sessions.")}</p>}
       <div className="mb-8 divide-y divide-border rounded-2xl border border-border bg-card">
         {sessions.map((w) => {
           const taken = bookings.filter((b) => b.workout_id === w.workout_id).length;
@@ -124,8 +125,8 @@ function AdminPage() {
               <div>
                 <p className="font-semibold">{workoutLabel(w, w.workout_id)}</p>
                 <p className="text-xs text-muted-foreground">
-                  {w.trainers?.full_name ?? `Trainer ${w.trainer_id}`} · {w.category} · {fmtDate(w.start_time)} ·{" "}
-                  {taken}/{w.capacity} booked · ${w.price}
+                  {w.trainers?.full_name ? tn(w.trainers.full_name) : T("Trainer {id}", { id: w.trainer_id })} · {T(w.category)} · {fmtDate(w.start_time)} ·{" "}
+                  {T("{booked}/{capacity} booked", { booked: taken, capacity: w.capacity })} · ${w.price}
                 </p>
               </div>
               <Button
@@ -134,15 +135,15 @@ function AdminPage() {
                 disabled={busy}
                 onClick={() => { setShowForm(false); setEditing(w); window.scrollTo({ top: 0, behavior: "smooth" }); }}
               >
-                Edit
+                {T("Edit")}
               </Button>
             </div>
           );
         })}
       </div>
 
-      <h2 className="mb-3 text-xl font-bold">Waitlist</h2>
-      {groups.size === 0 && <p className="mb-8 text-muted-foreground">Waitlist is empty.</p>}
+      <h2 className="mb-3 text-xl font-bold">{T("Waitlist")}</h2>
+      {groups.size === 0 && <p className="mb-8 text-muted-foreground">{T("Waitlist is empty.")}</p>}
       <div className="mb-8 space-y-4">
         {[...groups.entries()].map(([workoutId, entries]) => (
           <div key={workoutId} className="rounded-2xl border border-border bg-card">
@@ -154,11 +155,11 @@ function AdminPage() {
                 onClick={() =>
                   run(
                     () => db.rpc("admin_promote_waitlist", { p_workout_id: workoutId }),
-                    "Promotion run finished.",
+                    T("Promotion run finished."),
                   )
                 }
               >
-                Promote now
+                {T("Promote now")}
               </Button>
             </div>
             <div className="divide-y divide-border">
@@ -166,10 +167,10 @@ function AdminPage() {
                 <div key={e.waitlist_id} className="flex items-center justify-between p-4">
                   <div>
                     <p className="font-semibold">
-                      #{i + 1} · {e.members?.full_name ?? `Member ${e.member_id}`}
+                      #{i + 1} · {e.members?.full_name ? tn(e.members.full_name) : T("Member {id}", { id: e.member_id })}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {e.members?.email} · joined {fmtDate(e.created_at)}
+                      {e.members?.email} · {T("joined {date}", { date: fmtDate(e.created_at) })}
                     </p>
                   </div>
                   <Button
@@ -179,11 +180,11 @@ function AdminPage() {
                     onClick={() =>
                       run(
                         () => db.rpc("admin_remove_from_waitlist", { p_waitlist_id: e.waitlist_id }),
-                        "Removed from waitlist.",
+                        T("Removed from waitlist."),
                       )
                     }
                   >
-                    Remove
+                    {T("Remove")}
                   </Button>
                 </div>
               ))}
@@ -192,16 +193,16 @@ function AdminPage() {
         ))}
       </div>
 
-      <h2 className="mb-3 text-xl font-bold">Upcoming bookings</h2>
-      {bookings.length === 0 && <p className="mb-8 text-muted-foreground">No upcoming bookings.</p>}
+      <h2 className="mb-3 text-xl font-bold">{T("Upcoming bookings")}</h2>
+      {bookings.length === 0 && <p className="mb-8 text-muted-foreground">{T("No upcoming bookings.")}</p>}
       <div className="mb-8 divide-y divide-border rounded-2xl border border-border bg-card">
         {bookings.map((b) => (
           <div key={b.booking_id} className="flex items-center justify-between p-4">
             <div>
               <p className="font-semibold">{workoutLabel(b.workouts, b.workout_id)}</p>
               <p className="text-xs text-muted-foreground">
-                {b.members?.full_name ?? `Member ${b.member_id}`} · {b.members?.email} · booked{" "}
-                {fmtDate(b.booked_at)}
+                {b.members?.full_name ? tn(b.members.full_name) : T("Member {id}", { id: b.member_id })} · {b.members?.email} ·{" "}
+                {T("booked {date}", { date: fmtDate(b.booked_at) })}
               </p>
             </div>
             <Button
@@ -209,20 +210,20 @@ function AdminPage() {
               variant="destructive"
               disabled={busy}
               onClick={() => {
-                if (!window.confirm("Cancel this booking and refund the member?")) return;
+                if (!window.confirm(T("Cancel this booking and refund the member?"))) return;
                 run(
                   () => db.rpc("admin_cancel_booking", { p_booking_id: b.booking_id }),
-                  "Booking cancelled. Next person on the waitlist was promoted if possible.",
+                  T("Booking cancelled. Next person on the waitlist was promoted if possible."),
                 );
               }}
             >
-              Cancel
+              {T("Cancel")}
             </Button>
           </div>
         ))}
       </div>
 
-      <h2 className="mb-3 text-xl font-bold">Recent activity</h2>
+      <h2 className="mb-3 text-xl font-bold">{T("Recent activity")}</h2>
       <div className="divide-y divide-border rounded-2xl border border-border bg-card">
         {log.map((l) => (
           <div key={l.log_id} className="p-4">
@@ -280,7 +281,7 @@ function SessionForm({ workout, hasBookings = false, onDone }: { workout?: Row; 
   useEffect(() => {
     (async () => {
       const { data, error } = await db.from("trainers").select("trainer_id, full_name").order("full_name");
-      if (error) { toast.error(error.message); return; }
+      if (error) { toast.error(T(error.message)); return; }
       setTrainers(data ?? []);
       if (data?.length && !editing) setF((p) => ({ ...p, trainerId: String(data[0].trainer_id) }));
     })();
@@ -288,7 +289,7 @@ function SessionForm({ workout, hasBookings = false, onDone }: { workout?: Row; 
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!f.start) { toast.error("Pick a start date and time."); return; }
+    if (!f.start) { toast.error(T("Pick a start date and time.")); return; }
     setBusy(true);
     try {
       const args = {
@@ -302,10 +303,10 @@ function SessionForm({ workout, hasBookings = false, onDone }: { workout?: Row; 
         : await db.rpc("admin_create_workout", { p_trainer_id: Number(f.trainerId), ...args });
       if (error) throw new Error(error.message);
       await refreshGym(); // so the change shows up on the Workouts page
-      toast.success(editing ? "Session updated." : "Session created.");
+      toast.success(editing ? T("Session updated.") : T("Session created."));
       onDone();
     } catch (err) {
-      toast.error((err as Error).message);
+      toast.error(T((err as Error).message));
     } finally {
       setBusy(false);
     }
@@ -315,52 +316,51 @@ function SessionForm({ workout, hasBookings = false, onDone }: { workout?: Row; 
     <form onSubmit={submit} className="grid gap-4 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2">
       {editing && (
         <p className="text-sm font-semibold sm:col-span-2">
-          Edit session #{workout.workout_id}
+          {T("Edit session #{id}", { id: workout.workout_id })}
           {locked && (
             <span className="mt-1 block text-xs font-normal text-muted-foreground">
-              This session has bookings, so only the title, description and capacity can change. To change the time, cancel
-              the bookings first or ask the trainer to reschedule.
+              {T("This session has bookings, so only the title, description and capacity can change. To change the time, cancel the bookings first or ask the trainer to reschedule.")}
             </span>
           )}
         </p>
       )}
-      <Field label="Title" id="s-title">
-        <input id="s-title" className={inputCls} value={f.title} onChange={set("title")} placeholder="Morning HIIT" required />
+      <Field label={T("Title")} id="s-title">
+        <input id="s-title" className={inputCls} value={f.title} onChange={set("title")} placeholder={T("Morning HIIT")} required />
       </Field>
-      <Field label="Trainer" id="s-trainer">
+      <Field label={T("Trainer")} id="s-trainer">
         <select id="s-trainer" className={inputCls} value={f.trainerId} onChange={set("trainerId")} required disabled={editing}>
           {trainers.map((t) => (
-            <option key={t.trainer_id} value={t.trainer_id}>{t.full_name}</option>
+            <option key={t.trainer_id} value={t.trainer_id}>{tn(t.full_name)}</option>
           ))}
         </select>
       </Field>
-      <Field label="Type" id="s-cat">
+      <Field label={T("Type")} id="s-cat">
         <select id="s-cat" className={inputCls} value={f.category} onChange={set("category")} disabled={locked}>
-          <option>Group Class</option>
-          <option>Personal Training</option>
+          <option value="Group Class">{T("Group Class")}</option>
+          <option value="Personal Training">{T("Personal Training")}</option>
         </select>
       </Field>
-      <Field label="Start" id="s-start">
+      <Field label={T("Start")} id="s-start">
         <input id="s-start" type="datetime-local" className={inputCls} value={f.start} onChange={set("start")} required disabled={locked} />
       </Field>
-      <Field label="Duration (minutes)" id="s-dur">
+      <Field label={T("Duration (minutes)")} id="s-dur">
         <input id="s-dur" type="number" min={15} max={240} className={inputCls} value={f.duration} onChange={set("duration")} disabled={locked} />
       </Field>
-      <Field label="Capacity (spots)" id="s-cap">
+      <Field label={T("Capacity (spots)")} id="s-cap">
         <input id="s-cap" type="number" min={1} max={50} className={inputCls} value={f.capacity} onChange={set("capacity")} />
       </Field>
-      <Field label="Price ($)" id="s-price">
+      <Field label={T("Price ($)")} id="s-price">
         <input id="s-price" type="number" min={1} step="0.5" className={inputCls} value={f.price} onChange={set("price")} disabled={locked} />
       </Field>
-      <Field label="Deposit ($)" id="s-dep">
+      <Field label={T("Deposit ($)")} id="s-dep">
         <input id="s-dep" type="number" min={0} step="0.5" className={inputCls} value={f.deposit} onChange={set("deposit")} disabled={locked} />
       </Field>
-      <Field label="Description (optional)" id="s-desc" wide>
+      <Field label={T("Description (optional)")} id="s-desc" wide>
         <textarea id="s-desc" rows={2} maxLength={500} className={inputCls} value={f.description} onChange={set("description")} />
       </Field>
       <div className="flex gap-2 sm:col-span-2">
-        <Button type="submit" disabled={busy}>{busy ? "Saving…" : editing ? "Save changes" : "Create session"}</Button>
-        <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
+        <Button type="submit" disabled={busy}>{busy ? T("Saving…") : editing ? T("Save changes") : T("Create session")}</Button>
+        <Button type="button" variant="ghost" onClick={onDone}>{T("Cancel")}</Button>
       </div>
     </form>
   );

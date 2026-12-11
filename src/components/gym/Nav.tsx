@@ -15,6 +15,7 @@ import {
 import { MemberAvatar } from "@/components/gym/MemberAvatar";
 import { LanguageSwitcher } from "@/components/gym/LanguageSwitcher";
 import { useT, type Key } from "@/lib/i18n";
+import { tn } from "@/lib/i18n";
 
 const baseItems = [
   { to: "/", label: "nav.home", icon: Home },
@@ -57,7 +58,8 @@ export function Nav() {
           </Link>
 
           <nav className="hidden gap-1 lg:flex">
-            {items.map((i) => (
+            {/* Profile is not in the top menu: the photo on the right opens it */}
+            {items.filter((i) => i.to !== "/profile").map((i) => (
               <Link
                 key={i.to}
                 to={i.to}
@@ -75,12 +77,15 @@ export function Nav() {
           {g && (
             <Link
               to="/profile"
-              className="flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-semibold"
+              aria-label={t("nav.profile")}
+              title={t("nav.profile")}
+              className="flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-semibold transition-colors hover:border-primary"
+              activeProps={{ className: "border-primary bg-secondary text-primary" }}
             >
-              <MemberAvatar name={g.name} url={g.avatarUrl} className="h-6 w-6 text-[10px]" />
+              <MemberAvatar name={tn(g.name)} url={g.avatarUrl} className="h-6 w-6 text-[10px]" />
 
               <span className="hidden max-w-36 truncate xl:inline">
-                {g.name}
+                {tn(g.name)}
               </span>
             </Link>
           )}

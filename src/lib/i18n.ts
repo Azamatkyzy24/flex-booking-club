@@ -6,6 +6,8 @@
 //   tp("card.spotsLeft", 3)          -> plural form that fits 3 ("3 места", "3 spots")
 // To add a text: add the key to `en`, then TypeScript makes you add it to `ru` and `kk` too.
 import { useSyncExternalStore } from "react";
+import { PHRASES } from "./i18n-phrases";
+import { CONTENT, NAMES } from "./i18n-content";
 
 export type Lang = "kk" | "ru" | "en";
 export const LANGS: { code: Lang; label: string; name: string }[] = [
@@ -267,7 +269,7 @@ const reverse = new Map(Object.entries(en).map(([k, v]) => [v, k as Key]));
 /** Translates an English message from a check or the database if we know it, otherwise returns it as is. */
 export function translateMessage(lang: Lang, message: string) {
   const key = reverse.get(message);
-  return key ? translate(lang, key) : message;
+  return key ? translate(lang, key) : lookup(lang, message);
 }
 
 /** Date and time in the current language, e.g. "Fri, Nov 27, 9:00 AM" / "пт, 27 нояб., 09:00". */
@@ -300,4 +302,61 @@ export function useT() {
     msg: (message: string) => translateMessage(lang, message),
     date: (iso: string, opts?: Intl.DateTimeFormatOptions) => formatDate(lang, iso, opts),
   };
+}
+
+/* ---------- texts written in English in the code: T("Booking details") ----------
+   The English text itself is the key. Russian and Kazakh are in i18n-phrases.ts.
+   A test (i18n-phrases.test.ts) finds every T("...") and TP("...") in src/ and checks both translations exist. */
+function lookup(lang: Lang, text: string): string {
+  if (lang === "en") return text;
+  return PHRASES[lang][text] ?? CONTENT[lang][text] ?? text;
+}
+
+/** Interface text in the language the page is drawn in. Unknown text is shown as it is. */
+export function T(text: string, vars?: Vars, lang: Lang = renderLang) {
+  return fill(lookup(lang, text), vars);
+}
+
+/** Plural text. English forms separated by "|": TP("{n} spot left|{n} spots left", 3). */
+export function TP(text: string, n: number, vars?: Vars, lang: Lang = renderLang) {
+  const forms = lookup(lang, text).split("|");
+  const cat = new Intl.PluralRules(LOCALE[lang]).select(n);
+  const i = Math.max(0, PLURAL_ORDER[lang].indexOf(cat));
+  return fill(forms[Math.min(i, forms.length - 1)]!, { n, ...vars });
+}
+
+/** Text that comes from the database: class names, descriptions, news, trainer profiles, plan names.
+ *  Translated if it is in i18n-content.ts, otherwise shown as it was typed. */
+export function tc(text: string | null | undefined, lang: Lang = renderLang): string {
+  if (!text) return text ?? "";
+  if (lang === "en") return text;
+  return CONTENT[lang][text] ?? PHRASES[lang][text] ?? text;
+}
+
+const DIGRAPHS: [RegExp, string][] = [
+  [/shch/g, "щ"], [/sch/g, "ш"], [/sh/g, "ш"], [/ch/g, "ч"], [/zh/g, "ж"], [/kh/g, "х"], [/ts/g, "ц"],
+  [/ya/g, "я"], [/yu/g, "ю"], [/yo/g, "ё"], [/ye/g, "е"], [/ph/g, "ф"], [/th/g, "т"], [/ck/g, "к"],
+  [/ee/g, "и"], [/oo/g, "у"], [/ey\b/g, "ей"], [/ay\b/g, "ей"], [/y\b/g, "и"],
+];
+const LETTERS: Record<string, string> = {
+  a: "а", b: "б", c: "к", d: "д", e: "е", f: "ф", g: "г", h: "х", i: "и", j: "дж", k: "к", l: "л", m: "м",
+  n: "н", o: "о", p: "п", q: "к", r: "р", s: "с", t: "т", u: "у", v: "в", w: "у", x: "кс", y: "й", z: "з",
+};
+
+/** Writes a Latin name in Cyrillic letters: "Alex Morgan" -> "Алекс Морган". */
+export function transliterate(name: string): string {
+  return name.split(/(\s+|-)/).map((word) => {
+    if (!/[A-Za-z]/.test(word)) return word;
+    let w = word.toLowerCase();
+    for (const [re, to] of DIGRAPHS) w = w.replace(re, to);
+    w = w.replace(/[a-z]/g, (ch) => LETTERS[ch] ?? ch);
+    return word[0] === word[0]!.toUpperCase() ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+  }).join("");
+}
+
+/** A person's name. In Russian and Kazakh it is written in Cyrillic (known trainers by hand, others letter by letter). */
+export function tn(name: string | null | undefined, lang: Lang = renderLang): string {
+  if (!name) return name ?? "";
+  if (lang === "en") return name;
+  return NAMES[name] ?? transliterate(name);
 }

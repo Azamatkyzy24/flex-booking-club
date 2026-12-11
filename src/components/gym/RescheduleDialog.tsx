@@ -22,6 +22,8 @@ import {
 } from "@/lib/reschedule";
 
 import { money, spotsLeft, depositOf } from "@/lib/gym";
+import { fmtDate } from "@/components/gym/format";
+import { T, TP, tc, tn } from "@/lib/i18n";
 
 type Props = {
   bookingId: string;
@@ -93,7 +95,7 @@ export function RescheduleDialog({ bookingId }: Props) {
         selectedId
       );
 
-      toast.success("Workout successfully rescheduled!");
+      toast.success(T("Workout successfully rescheduled!"));
 
       setOpen(false);
       setSelectedId("");
@@ -104,8 +106,8 @@ export function RescheduleDialog({ bookingId }: Props) {
     } catch (error) {
       toast.error(
         error instanceof Error
-          ? error.message
-          : "Unable to reschedule workout."
+          ? T(error.message)
+          : T("Unable to reschedule workout.")
       );
     } finally {
       setLoading(false);
@@ -124,17 +126,16 @@ export function RescheduleDialog({ bookingId }: Props) {
       <DialogTrigger asChild>
         <Button variant="outline" className="w-full">
           <CalendarClock className="mr-2 h-4 w-4" />
-          Reschedule workout
+          {T("Reschedule workout")}
         </Button>
       </DialogTrigger>
 
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Reschedule workout</DialogTitle>
+          <DialogTitle>{T("Reschedule workout")}</DialogTitle>
 
           <DialogDescription>
-            Choose another available time for your workout.
-            Your deposit or membership visit will be transferred.
+            {T("Choose another available time for your workout. Your deposit or membership visit will be transferred.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -143,15 +144,15 @@ export function RescheduleDialog({ bookingId }: Props) {
           {/* Current workout */}
           <div className="rounded-lg border p-4">
             <p className="text-sm text-muted-foreground">
-              Current workout
+              {T("Current workout")}
             </p>
 
             <p className="font-semibold">
-              {currentSession.name}
+              {tc(currentSession.name)}
             </p>
 
             <p className="text-sm">
-              {new Date(currentSession.start).toLocaleString()}
+              {fmtDate(currentSession.start)}
             </p>
           </div>
 
@@ -159,12 +160,12 @@ export function RescheduleDialog({ bookingId }: Props) {
           <div className="space-y-2">
 
             <p className="font-medium">
-              Available sessions
+              {T("Available sessions")}
             </p>
 
             {options.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                No alternative sessions are available at the moment.
+                {T("No alternative sessions are available at the moment.")}
               </p>
             )}
 
@@ -181,19 +182,19 @@ export function RescheduleDialog({ bookingId }: Props) {
                 }`}
               >
                 <p className="font-medium">
-                  {session.name}
+                  {tc(session.name)}
                 </p>
 
                 <p className="text-sm">
-                  {new Date(session.start).toLocaleString()}
+                  {fmtDate(session.start)}
                 </p>
 
                 <p className="text-sm text-muted-foreground">
-                  Trainer: {session.trainer}
+                  {T("Trainer: {name}", { name: tn(session.trainer) })}
                 </p>
 
                 <p className="text-sm text-muted-foreground">
-                  {spotsLeft(session)} spots left
+                  {TP("{n} spot left|{n} spots left", spotsLeft(session))}
                 </p>
               </button>
             ))}
@@ -204,46 +205,42 @@ export function RescheduleDialog({ bookingId }: Props) {
             <div className="rounded-lg border p-4">
 
               <p className="font-medium">
-                Payment summary
+                {T("Payment summary")}
               </p>
 
               {booking.visitType === "membership" ? (
                 <p className="text-sm">
-                  Your membership visit will be transferred.
-                  No additional payment is required.
+                  {T("Your membership visit will be transferred. No additional payment is required.")}
                 </p>
               ) : difference > 0 ? (
                 <p className="text-sm">
-                  Additional payment: {money(difference)}
+                  {T("Additional payment: {amount}", { amount: money(difference) })}
                 </p>
               ) : difference < 0 ? (
                 <p className="text-sm">
-                  Wallet refund: {money(Math.abs(difference))}
+                  {T("Wallet refund: {amount}", { amount: money(Math.abs(difference)) })}
                 </p>
               ) : (
                 <p className="text-sm">
-                  Your deposit will be transferred.
-                  No additional payment is required.
+                  {T("Your deposit will be transferred. No additional payment is required.")}
                 </p>
               )}
 
               {refundLocked && (
                 <p className="mt-2 text-sm text-destructive">
-                  Your deposit is non-refundable after this rescheduling.
+                  {T("Your deposit is non-refundable after this rescheduling.")}
                 </p>
               )}
 
               {retainedDeposit > 0 && (
                 <p className="mt-2 text-sm text-destructive">
-                  The excess deposit of {money(retainedDeposit)}
-                  will not be refunded.
+                  {T("The excess deposit of {amount} will not be refunded.", { amount: money(retainedDeposit) })}
                 </p>
               )}
 
               {insufficientBalance && (
                 <p className="mt-2 text-sm text-destructive">
-                  Insufficient wallet balance.
-                  Please top up your wallet.
+                  {T("Insufficient wallet balance. Please top up your wallet.")}
                 </p>
               )}
             </div>
@@ -259,8 +256,8 @@ export function RescheduleDialog({ bookingId }: Props) {
             onClick={handleReschedule}
           >
             {loading
-              ? "Rescheduling..."
-              : "Confirm rescheduling"}
+              ? T("Rescheduling...")
+              : T("Confirm rescheduling")}
           </Button>
 
         </div>

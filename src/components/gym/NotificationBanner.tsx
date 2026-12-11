@@ -7,6 +7,7 @@ import { fmtDate } from "@/components/gym/format";
 import { supabase } from "@/integrations/supabase/client";
 import { money } from "@/lib/gym";
 import { refreshGym, useGym } from "@/lib/store";
+import { T, tc, tn } from "@/lib/i18n";
 
 // The generated Supabase types don't know about member_notifications yet (same as admin.tsx).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -41,29 +42,32 @@ export const noticesQuery = queryOptions({
 });
 
 export function noticeText(n: Notice) {
-  const when = fmtDate(n.workoutStart);
-  const by = n.trainer ? ` with ${n.trainer}` : "";
-  const note = n.reason ? ` Note from your trainer: “${n.reason}”` : "";
-  const moved = n.newStart ? fmtDate(n.newStart) : "a new time";
+  const v = {
+    title: tc(n.title), when: fmtDate(n.workoutStart), trainer: tn(n.trainer ?? ""),
+    moved: n.newStart ? fmtDate(n.newStart) : T("a new time"), amount: money(n.refund), reason: n.reason ?? "",
+  };
+  const by = n.trainer ? T(" with {trainer}", v) : "";
+  const note = n.reason ? T(" Note from your trainer: “{reason}”", v) : "";
+  const cls = T("“{title}”", v) + by;
   if (n.kind === "workout_rescheduled") {
-    return `Your class “${n.title}”${by} (${when}) has been rescheduled to ${moved}. ${n.refund > 0
-      ? `Would you like to come at the new time, or get your deposit of ${money(n.refund)} back?`
-      : "Would you like to come at the new time, or give up your spot?"}${note}`;
+    return T("Your class {cls} ({when}) has been rescheduled to {moved}.", { ...v, cls }) + " " + (n.refund > 0
+      ? T("Would you like to come at the new time, or get your deposit of {amount} back?", v)
+      : T("Would you like to come at the new time, or give up your spot?")) + note;
   }
   if (n.kind === "waitlist_rescheduled") {
-    return `“${n.title}”${by} (${when}) has been rescheduled to ${moved}. You were removed from its waitlist, so you will not be booked automatically. You are welcome to join the waitlist again for the new time.${note}`;
+    return T("{cls} ({when}) has been rescheduled to {moved}. You were removed from its waitlist, so you will not be booked automatically. You are welcome to join the waitlist again for the new time.", { ...v, cls }) + note;
   }
   if (n.kind === "waitlist_cancelled") {
-    return `“${n.title}” (${when})${by} was cancelled, so you have been removed from its waitlist. We're sorry!${note}`;
+    return T("{cls} ({when}) was cancelled, so you have been removed from its waitlist. We're sorry!", { ...v, cls }) + note;
   }
-  return `Your class “${n.title}” (${when})${by} was cancelled. We're sorry! ${n.refund > 0
-    ? `Your deposit of ${money(n.refund)} has been refunded to your wallet.`
-    : "You were not charged for it."}${note}`;
+  return T("Your class {cls} ({when}) was cancelled. We're sorry!", { ...v, cls }) + " " + (n.refund > 0
+    ? T("Your deposit of {amount} has been refunded to your wallet.", v)
+    : T("You were not charged for it.")) + note;
 }
 
 const heading = (k: Notice["kind"]) => ({
-  workout_cancelled: "Class cancelled", waitlist_cancelled: "Waitlisted class cancelled",
-  workout_rescheduled: "Class rescheduled", waitlist_rescheduled: "Waitlisted class rescheduled",
+  workout_cancelled: T("Class cancelled"), waitlist_cancelled: T("Waitlisted class cancelled"),
+  workout_rescheduled: T("Class rescheduled"), waitlist_rescheduled: T("Waitlisted class rescheduled"),
 }[k]);
 
 /** Cancellation and reschedule messages at the top of every page until the member answers or dismisses them. */
@@ -95,18 +99,18 @@ export function NotificationBanner() {
     try {
       const { data: r, error } = await db.rpc("respond_to_reschedule", { p_notification_id: Number(n.id), p_keep: keep });
       if (error) throw new Error(error.message);
-      if (keep) toast.success("Great, your spot is kept for the new time.");
-      else if (r?.result === "refunded") toast.success(`Your booking was cancelled and ${money(Number(r.amount ?? 0))} was refunded to your wallet.`);
-      else toast.message("This booking was already cancelled, so there is nothing to refund.");
+      if (keep) toast.success(T("Great, your spot is kept for the new time."));
+      else if (r?.result === "refunded") toast.success(T("Your booking was cancelled and {amount} was refunded to your wallet.", { amount: money(Number(r.amount ?? 0)) }));
+      else toast.message(T("This booking was already cancelled, so there is nothing to refund."));
       await refreshGym().catch(() => {});
-    } catch (err) { toast.error((err as Error).message); }
+    } catch (err) { toast.error(T((err as Error).message)); }
     finally { setBusyId(null); await qc.invalidateQueries({ queryKey: ["notifications"] }); }
   };
 
   if (!data?.length) return null;
   const hasQuestion = data.some((n) => n.kind === "workout_rescheduled");
   return (
-    <div className="mx-auto max-w-6xl space-y-2 px-4 pt-3" role="region" aria-label="Notifications">
+    <div className="mx-auto max-w-6xl space-y-2 px-4 pt-3" role="region" aria-label={T("Notifications")}>
       {data.map((n) => {
         const question = n.kind === "workout_rescheduled";
         const moved = n.kind === "workout_rescheduled" || n.kind === "waitlist_rescheduled";
@@ -119,20 +123,20 @@ export function NotificationBanner() {
               <p className="font-bold">{heading(n.kind)}</p>
               <p className="mt-0.5 text-muted-foreground">{noticeText(n)}</p>
               {question && <div className="mt-3 flex flex-wrap gap-2">
-                <Button size="sm" disabled={busyId === n.id} onClick={() => void answer(n, true)}>Keep my spot</Button>
+                <Button size="sm" disabled={busyId === n.id} onClick={() => void answer(n, true)}>{T("Keep my spot")}</Button>
                 <Button size="sm" variant="outline" disabled={busyId === n.id} onClick={() => void answer(n, false)}>
-                  {n.refund > 0 ? `Refund ${money(n.refund)}` : "Cancel my spot"}
+                  {n.refund > 0 ? T("Refund {amount}", { amount: money(n.refund) }) : T("Cancel my spot")}
                 </Button>
               </div>}
             </div>
-            {!question && <Button variant="ghost" size="icon" className="-mr-2 -mt-1 h-8 w-8 shrink-0" aria-label="Dismiss message" onClick={() => void dismiss(n.id)}>
+            {!question && <Button variant="ghost" size="icon" className="-mr-2 -mt-1 h-8 w-8 shrink-0" aria-label={T("Dismiss message")} onClick={() => void dismiss(n.id)}>
               <X className="h-4 w-4" aria-hidden />
             </Button>}
           </div>
         );
       })}
       {/* "Dismiss all" would silently answer open questions with "keep", so it only shows when there are none */}
-      {data.length > 1 && !hasQuestion && <div className="text-right"><Button variant="ghost" size="sm" onClick={() => void dismissAll()}>Dismiss all</Button></div>}
+      {data.length > 1 && !hasQuestion && <div className="text-right"><Button variant="ghost" size="sm" onClick={() => void dismissAll()}>{T("Dismiss all")}</Button></div>}
     </div>
   );
 }

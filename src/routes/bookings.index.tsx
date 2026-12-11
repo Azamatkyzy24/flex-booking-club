@@ -6,6 +6,7 @@ import { money, reviewOf, statusOf, CANCEL_HOURS, type BookingStatus } from "@/l
 import { TrainerLink } from "@/components/gym/TrainerLink";
 import { StarsStatic } from "@/components/gym/Stars";
 import { useT } from "@/lib/i18n";
+import { tc } from "@/lib/i18n";
 
 export const Route = createFileRoute("/bookings/")({
   head: () => ({ meta: [
@@ -52,7 +53,7 @@ function Bookings() {
               className="rounded-2xl border border-border bg-card p-5 hover:border-primary">
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-lg font-bold"><Link to="/bookings/$id" params={{ id: b.id }} className="hover:text-primary">{s.name}</Link></p>
+                  <p className="text-lg font-bold"><Link to="/bookings/$id" params={{ id: b.id }} className="hover:text-primary">{tc(s.name)}</Link></p>
                   <p className="text-sm text-muted-foreground">{fmtDate(s.start)} · <TrainerLink session={s} /></p>
                 </div>
                 <StatusBadge status={st} />

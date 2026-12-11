@@ -8,6 +8,7 @@
 //
 // This file has no React and no network code, so everything here is easy to unit test.
 import { depositOf, spotsLeft, type Session, type WorkoutType } from "@/lib/gym";
+import { T } from "@/lib/i18n";
 
 export interface ChatMsg { role: "user" | "assistant"; text: string }
 
@@ -74,6 +75,40 @@ const GROUPS: GroupDef[] = [
 ];
 export const groupsIn = (text: string) => GROUPS.filter((g) => g.re.test(text.toLowerCase()));
 
+/* Russian and Kazakh: the matching below works with English words, so we add the English words that a
+   Russian or Kazakh message means ("йога до 20 долларов утром" -> "yoga under 20 morning"). */
+const HINTS: [RegExp, string][] = [
+  [/силов|сила|мышц|штанг|гантел|пауэр|күш|бұлшық/, "strength"],
+  [/кардио|хиит|похуд|жиросж|выносл|интервал|кроссфит|арықта|салмақ таст|төзім|калори/, "cardio"],
+  [/йог|пилатес|растяж|гибк|мобильн|расслаб|стресс|восстанов|созыл|икемді|қалпына|йога/, "yoga stretching"],
+  [/сайкл|велос|вело|спин/, "cycling"],
+  [/бокс|кикбокс|удар|единобор|жекпе/, "boxing"],
+  [/танц|зумба/, "dance"],
+  [/утр|таңерт|таңғы|ерте/, "morning"],
+  [/днём|днем|обед|түскі|түсте/, "afternoon"],
+  [/вечер|кешк|кешке|кеште/, "evening"],
+  [/выходн|суббот|воскрес|демалыс|сенбі|жексенбі/, "weekend"],
+  [/будн|жұмыс күн/, "weekdays"],
+  [/персонал|индивид|жеке/, "personal"],
+  [/группов|топтық/, "group"],
+  [/дешев|недорог|арзан/, "cheap"],
+  [/не важно|неважно|без разницы|любое|любая|любой|маңызды емес|кез келген|бәрібір/, "whatever no preference"],
+];
+export function englishHints(text: string): string {
+  const t = text.toLowerCase();
+  const words = HINTS.filter(([re]) => re.test(t)).map(([, w]) => w);
+  const range = t.match(/(?:от|из)?\s*\$?(\d+(?:[.,]\d+)?)\s*(?:до|-|–)\s*\$?(\d+(?:[.,]\d+)?)/);
+  const under = t.match(/(?:до|не больше|максимум)\s*\$?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*\$?\s*(?:-?ға|-?ге|-?қа|-?ке)?\s*дейін/);
+  const about = t.match(/(?:около|примерно|шамамен|где-то)\s*\$?(\d+(?:[.,]\d+)?)/);
+  if (range && /от|из|\$|доллар|бакс/.test(t)) words.push(`${range[1]} to ${range[2]} dollars`);
+  else if (under) words.push(`under ${under[1] ?? under[2]}`);
+  else if (about) words.push(`around ${about[1]}`);
+  else { const lone = t.match(/(\d+(?:[.,]\d+)?)\s*(?:доллар|бакс|\$)/); if (lone) words.push(`$${lone[1]}`); }
+  return words.join(" ").replace(/,/g, ".");
+}
+/** True when the assistant message asked this question (in any of the three languages). */
+const asked = (text: string, q: string) => text.includes(q) || ["ru", "kk"].some((l) => text.includes(T(q, undefined, l as "ru" | "kk")));
+
 /** A price range in dollars, "any" (the member does not care), or null (not said yet). */
 export type Budget = { min: number; max: number } | "any" | null;
 const BIG = 1e9;
@@ -135,16 +170,17 @@ export function analyze(messages: ChatMsg[]): Prefs {
   let expect: "budget" | "when" | null = null;
   for (const m of messages) {
     if (m.role === "assistant") {
-      expect = m.text.includes(Q_BUDGET) ? "budget" : m.text.includes(Q_WHEN) ? "when" : null;
-      if (m.text.includes(Q_INTEREST)) p.askedInterest++;
-      if (m.text.includes(Q_BUDGET)) p.askedBudget = true;
-      if (m.text.includes(Q_WHEN)) p.askedWhen = true;
+      expect = asked(m.text, Q_BUDGET) ? "budget" : asked(m.text, Q_WHEN) ? "when" : null;
+      if (asked(m.text, Q_INTEREST)) p.askedInterest++;
+      if (asked(m.text, Q_BUDGET)) p.askedBudget = true;
+      if (asked(m.text, Q_WHEN)) p.askedWhen = true;
       continue;
     }
-    for (const g of groupsIn(m.text)) p.groups.add(g.id);
-    const b = parseBudget(m.text, expect === "budget"); if (b !== null) p.budget = b;
-    const w = parseWhen(m.text, expect === "when"); if (w !== null) p.when = w;
-    const ty = parseType(m.text); if (ty) p.type = ty;
+    const text = `${m.text} ${englishHints(m.text)}`;
+    for (const g of groupsIn(text)) p.groups.add(g.id);
+    const b = parseBudget(text, expect === "budget"); if (b !== null) p.budget = b;
+    const w = parseWhen(text, expect === "when"); if (w !== null) p.when = w;
+    const ty = parseType(text); if (ty) p.type = ty;
   }
   return p;
 }
@@ -208,11 +244,12 @@ function pick(list: Ranked[], n = MAX_PICKS): Ranked[] {
 /* ------------------------------------------------------------------ the basic brain */
 
 const dollars = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
-const budgetText = (b: Budget) => b === null || b === "any" ? "" : b.min <= 0 ? `up to ${dollars(b.max)}` : b.max >= BIG ? `from ${dollars(b.min)}` : `${dollars(Math.round(b.min))}–${dollars(Math.round(b.max))}`;
-const whenText = (w: When) => w === null || w === "any" ? "" : [w.part ? `${w.part}s` : "", w.days === "weekend" ? "weekends" : w.days === "weekday" ? "weekdays" : ""].filter(Boolean).join(", ");
+const budgetText = (b: Budget) => b === null || b === "any" ? "" : b.min <= 0 ? T("up to {amount}", { amount: dollars(b.max) }) : b.max >= BIG ? T("from {amount}", { amount: dollars(b.min) }) : `${dollars(Math.round(b.min))}–${dollars(Math.round(b.max))}`;
+const whenText = (w: When) => w === null || w === "any" ? "" : [w.part ? T(`${w.part}s`) : "", w.days === "weekend" ? T("weekends") : w.days === "weekday" ? T("weekdays") : ""].filter(Boolean).join(", ");
+const groupLabel = (id: string) => T(GROUPS.find((g) => g.id === id)?.label ?? id);
 const prefsText = (p: Prefs) => [
-  [...p.groups].map((id) => GROUPS.find((g) => g.id === id)?.label ?? id).join(" & "),
-  p.type ? p.type.toLowerCase() : "", budgetText(p.budget), whenText(p.when),
+  [...p.groups].map(groupLabel).join(" & "),
+  p.type ? T(p.type).toLowerCase() : "", budgetText(p.budget), whenText(p.when),
 ].filter(Boolean).join(", ");
 
 const ask = (text: string, quickReplies: string[]): AssistantReply => ({ text, quickReplies, classIds: [], source: "basic" });
@@ -220,23 +257,23 @@ const ask = (text: string, quickReplies: string[]): AssistantReply => ({ text, q
 export function basicReply(messages: ChatMsg[], candidates: Candidate[], now = Date.now()): AssistantReply {
   const p = analyze(messages);
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
-  if (!lastUser) return ask(`${GREETING} ${Q_INTEREST}`, INTEREST_CHIPS);
+  if (!lastUser) return ask(`${T(GREETING)} ${T(Q_INTEREST)}`, INTEREST_CHIPS);
   if (!candidates.length) {
-    return { text: "There are no upcoming classes with free spots right now. Please check again soon, or join a waitlist on the Workouts page.", quickReplies: [], classIds: [], source: "basic" };
+    return { text: T("There are no upcoming classes with free spots right now. Please check again soon, or join a waitlist on the Workouts page."), quickReplies: [], classIds: [], source: "basic" };
   }
 
   // 1) What kind of workout? (asked at most twice, then we just show what is available)
   if (p.groups.size === 0 && !p.type && p.askedInterest < 2) {
-    return ask(p.askedInterest === 0 ? Q_INTEREST : `I didn't catch the kind of workout. ${Q_INTEREST} For example strength, cycling, yoga or boxing.`, INTEREST_CHIPS);
+    return ask(p.askedInterest === 0 ? T(Q_INTEREST) : `${T("I didn't catch the kind of workout.")} ${T(Q_INTEREST)} ${T("For example strength, cycling, yoga or boxing.")}`, INTEREST_CHIPS);
   }
   // 2) Price range
-  if (p.budget === null && !p.askedBudget) return ask(Q_BUDGET, BUDGET_CHIPS);
+  if (p.budget === null && !p.askedBudget) return ask(T(Q_BUDGET), BUDGET_CHIPS);
 
   // 3) Time of day: only worth asking when there are plenty of matches to narrow down
   const all = rankCandidates(candidates, p, now);
   const wantInterest = p.groups.size > 0;
   const pool = all.filter((r) => !wantInterest || r.interest > 0);
-  if (p.when === null && !p.askedWhen && pool.filter((r) => r.price === "in").length > 3) return ask(Q_WHEN, WHEN_CHIPS);
+  if (p.when === null && !p.askedWhen && pool.filter((r) => r.price === "in").length > 3) return ask(T(Q_WHEN), WHEN_CHIPS);
 
   // 4) Results, relaxing the least important wish first: time, then price
   const summary = prefsText(p);
@@ -246,15 +283,15 @@ export function basicReply(messages: ChatMsg[], candidates: Candidate[], now = D
     return { text: `${intro}${summary ? ` (${summary})` : ""}:`, quickReplies: p.when === null || p.when === "any" ? followUps() : [START_OVER], classIds: picks.map((r) => r.c.id), source: "basic" };
   };
   const t1 = pool.filter((r) => r.price === "in" && r.whenOk);
-  if (t1.length) return done(t1, t1.length === 1 ? "I found 1 class that fits" : `Here are the best ${Math.min(MAX_PICKS, t1.length)} classes that fit`);
+  if (t1.length) return done(t1, t1.length === 1 ? T("I found 1 class that fits") : T("Here are the best {n} classes that fit", { n: Math.min(MAX_PICKS, t1.length) }));
   const t2 = pool.filter((r) => r.price === "in");
-  if (t2.length) return done(t2, "Nothing matches that time exactly, so these are the closest in your price range");
+  if (t2.length) return done(t2, T("Nothing matches that time exactly, so these are the closest in your price range"));
   const t3 = pool.filter((r) => r.price === "near");
-  if (t3.length) return done(t3, "Nothing is exactly in your price range, but these are close");
-  if (pool.length) return done(pool, "Nothing is within your budget for that, but these are the closest matches. Check the prices");
+  if (t3.length) return done(t3, T("Nothing is exactly in your price range, but these are close"));
+  if (pool.length) return done(pool, T("Nothing is within your budget for that, but these are the closest matches. Check the prices"));
   const cheap = all.filter((r) => r.price !== "out");
-  if (cheap.length) return done(cheap, `I couldn't find an upcoming ${[...p.groups].map((id) => GROUPS.find((g) => g.id === id)?.label ?? id).join(" or ") || "class"} class, but here is what is available in your budget`);
-  return done(all, "I couldn't find an exact match. These are the next classes with free spots");
+  if (cheap.length) return done(cheap, T("I couldn't find an upcoming {kind} class, but here is what is available in your budget", { kind: [...p.groups].map(groupLabel).join(T(" or ")) || T("class") }));
+  return done(all, T("I couldn't find an exact match. These are the next classes with free spots"));
 }
 
 /* ------------------------------------------------------------------ AI brain: request and answer checking */

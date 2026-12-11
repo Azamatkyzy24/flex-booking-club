@@ -6,6 +6,7 @@ import { Page } from "@/components/gym/format";
 import { CatalogError, CatalogNotFound } from "@/components/gym/CatalogState";
 import { newsQuery, catalogHead } from "@/lib/catalog";
 import { useGym } from "@/lib/store";
+import { T, currentLang, formatDate, tc } from "@/lib/i18n";
 
 export const Route = createFileRoute("/news/$id")({
   ssr: false,
@@ -31,18 +32,18 @@ function NewsDetail() {
   const a = data.find((x) => String(x.id) === id);
   if (!a) return <CatalogNotFound />;
   const workout = g?.sessions.find((s) => s.id === String(a.workout_id));
-  const format = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-  return <Page title={a.title}>
-    <Button asChild variant="ghost" className="mb-6"><Link to="/news">← All news</Link></Button>
+  const format = (d: string) => formatDate(currentLang(), d, { month: "long", day: "numeric", year: "numeric" });
+  return <Page title={tc(a.title)}>
+    <Button asChild variant="ghost" className="mb-6"><Link to="/news">← {T("All news")}</Link></Button>
     <article className="max-w-3xl">
-      <div className="flex flex-wrap gap-2"><Badge variant="secondary">{a.category}</Badge>{a.is_important && <Badge>Important</Badge>}{a.is_demo && <Badge variant="outline">Demo announcement · not an operational notice</Badge>}</div>
-      <p className="mt-4 text-sm text-muted-foreground">Published {format(a.publication_date)}</p>
-      {a.event_date && <p className="mt-2 text-primary">Event date: {format(a.event_date)}</p>}
-      {a.image_url && <img src={a.image_url} alt={a.title} className="mt-6 aspect-[2/1] w-full rounded-2xl object-cover" />}
-      <p className="mt-6 text-lg font-semibold">{a.description}</p>
-      <p className="mt-5 whitespace-pre-line leading-relaxed text-muted-foreground">{a.details}</p>
-      {workout && <div className="mt-8 border-t border-border pt-5"><p className="text-sm text-muted-foreground">Associated workout</p>
-        <Button asChild variant="outline" className="mt-2"><Link to="/book/$id" params={{ id: workout.id }}>{workout.name}</Link></Button>
+      <div className="flex flex-wrap gap-2"><Badge variant="secondary">{T(a.category)}</Badge>{a.is_important && <Badge>{T("Important")}</Badge>}{a.is_demo && <Badge variant="outline">{T("Demo announcement · not an operational notice")}</Badge>}</div>
+      <p className="mt-4 text-sm text-muted-foreground">{T("Published {date}", { date: format(a.publication_date) })}</p>
+      {a.event_date && <p className="mt-2 text-primary">{T("Event date: {date}", { date: format(a.event_date) })}</p>}
+      {a.image_url && <img src={a.image_url} alt={tc(a.title)} className="mt-6 aspect-[2/1] w-full rounded-2xl object-cover" />}
+      <p className="mt-6 text-lg font-semibold">{tc(a.description)}</p>
+      <p className="mt-5 whitespace-pre-line leading-relaxed text-muted-foreground">{tc(a.details)}</p>
+      {workout && <div className="mt-8 border-t border-border pt-5"><p className="text-sm text-muted-foreground">{T("Associated workout")}</p>
+        <Button asChild variant="outline" className="mt-2"><Link to="/book/$id" params={{ id: workout.id }}>{tc(workout.name)}</Link></Button>
       </div>}
     </article>
   </Page>;

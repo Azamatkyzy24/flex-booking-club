@@ -10,6 +10,7 @@ import { fmtDate } from "./format";
 import { TrainerLink } from "./TrainerLink";
 import { RatingValue } from "./Stars";
 import { useT, type Key } from "@/lib/i18n";
+import { tc } from "@/lib/i18n";
 
 export function SessionCard({ s, booked, waitlisted, bookLabel }: { s: Session; booked?: boolean; waitlisted?: boolean; bookLabel?: string }) {
   const [busy, setBusy] = useState(false);
@@ -34,8 +35,8 @@ export function SessionCard({ s, booked, waitlisted, bookLabel }: { s: Session; 
             {tp("card.spotsLeft", left)}
           </span>}
       </div>
-      <h3 className="mt-3 text-lg font-bold">{s.name}</h3>
-      {s.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{s.description}</p>}
+      <h3 className="mt-3 text-lg font-bold">{tc(s.name)}</h3>
+      {s.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{tc(s.description)}</p>}
       {spotOpened && (
         <p className="mt-2 rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-bold text-primary">
           {t("card.spotOpened")}

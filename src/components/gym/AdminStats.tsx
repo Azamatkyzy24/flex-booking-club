@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { fmtDate } from "@/components/gym/format";
 import { supabase } from "@/integrations/supabase/client";
+import { T, TP, tc, tn } from "@/lib/i18n";
 
 // The generated Supabase types are loose here (same approach as admin.tsx).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -141,9 +142,9 @@ export function AdminStats() {
     download(
       `gymflow-sessions-report-${stamp}.csv`,
       toCsv([
-        ["Session", "Trainer", "Type", "Start", "Price", "Deposit", "Capacity", "Booked", "Cancelled", "Fill rate", "Deposits collected"],
+        ["Session", "Trainer", "Type", "Start", "Price", "Deposit", "Capacity", "Booked", "Cancelled", "Fill rate", "Deposits collected"].map((h) => T(h)),
         ...sortedSessions.map((s) => [
-          s.title, s.trainer, s.category, s.start ? new Date(s.start).toLocaleString() : "",
+          tc(s.title), tn(s.trainer), T(s.category), s.start ? fmtDate(s.start) : "",
           s.price.toFixed(2), s.deposit.toFixed(2), s.capacity, s.booked, s.cancelled,
           pct(s.fill), s.revenue.toFixed(2),
         ]),
@@ -153,14 +154,14 @@ export function AdminStats() {
     download(
       `gymflow-trainers-report-${stamp}.csv`,
       toCsv([
-        ["Trainer", "Sessions", "Bookings", "Capacity", "Fill rate", "Average price", "Deposits collected"],
+        ["Trainer", "Sessions", "Bookings", "Capacity", "Fill rate", "Average price", "Deposits collected"].map((h) => T(h)),
         ...trainerStats.map((t) => [
-          t.name, t.sessions, t.booked, t.capacity, pct(t.fill), t.avgPrice.toFixed(2), t.revenue.toFixed(2),
+          tn(t.name), t.sessions, t.booked, t.capacity, pct(t.fill), t.avgPrice.toFixed(2), t.revenue.toFixed(2),
         ]),
       ]),
     );
 
-  if (loading) return <p className="mb-8 text-muted-foreground">Loading statistics…</p>;
+  if (loading) return <p className="mb-8 text-muted-foreground">{T("Loading statistics…")}</p>;
 
   const card = "rounded-2xl border border-border bg-card p-4";
   const th = "px-3 py-2 text-left text-xs font-semibold text-muted-foreground";
@@ -169,64 +170,64 @@ export function AdminStats() {
   return (
     <section className="mb-10">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">Statistics</h2>
+        <h2 className="text-xl font-bold">{T("Statistics")}</h2>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={downloadSessions} disabled={sessions.length === 0}>
-            Download sessions report (CSV)
+            {T("Download sessions report (CSV)")}
           </Button>
           <Button size="sm" variant="outline" onClick={downloadTrainers} disabled={trainerStats.length === 0}>
-            Download trainers report (CSV)
+            {T("Download trainers report (CSV)")}
           </Button>
         </div>
       </div>
 
       {/* Summary numbers */}
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className={card}><p className="text-xs text-muted-foreground">Sessions</p><p className="text-2xl font-bold">{sessions.length}</p></div>
-        <div className={card}><p className="text-xs text-muted-foreground">Active bookings</p><p className="text-2xl font-bold">{totalBooked}</p><p className="text-xs text-muted-foreground">{totalCancelled} cancelled</p></div>
-        <div className={card}><p className="text-xs text-muted-foreground">Average fill rate</p><p className="text-2xl font-bold">{pct(avgFill)}</p></div>
-        <div className={card}><p className="text-xs text-muted-foreground">Deposits collected</p><p className="text-2xl font-bold">{money(totalRevenue)}</p></div>
+        <div className={card}><p className="text-xs text-muted-foreground">{T("Sessions")}</p><p className="text-2xl font-bold">{sessions.length}</p></div>
+        <div className={card}><p className="text-xs text-muted-foreground">{T("Active bookings")}</p><p className="text-2xl font-bold">{totalBooked}</p><p className="text-xs text-muted-foreground">{T("{n} cancelled", { n: totalCancelled })}</p></div>
+        <div className={card}><p className="text-xs text-muted-foreground">{T("Average fill rate")}</p><p className="text-2xl font-bold">{pct(avgFill)}</p></div>
+        <div className={card}><p className="text-xs text-muted-foreground">{T("Deposits collected")}</p><p className="text-2xl font-bold">{money(totalRevenue)}</p></div>
       </div>
 
       {/* Highlights */}
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className={card}>
-          <p className="text-xs text-muted-foreground">Most popular session</p>
-          <p className="font-semibold">{topSession && topSession.booked > 0 ? topSession.title : "—"}</p>
-          {topSession && topSession.booked > 0 && <p className="text-xs text-muted-foreground">{topSession.booked} bookings</p>}
+          <p className="text-xs text-muted-foreground">{T("Most popular session")}</p>
+          <p className="font-semibold">{topSession && topSession.booked > 0 ? tc(topSession.title) : "—"}</p>
+          {topSession && topSession.booked > 0 && <p className="text-xs text-muted-foreground">{TP("{n} booking|{n} bookings", topSession.booked)}</p>}
         </div>
         <div className={card}>
-          <p className="text-xs text-muted-foreground">Most expensive session</p>
-          <p className="font-semibold">{priciest ? priciest.title : "—"}</p>
+          <p className="text-xs text-muted-foreground">{T("Most expensive session")}</p>
+          <p className="font-semibold">{priciest ? tc(priciest.title) : "—"}</p>
           {priciest && <p className="text-xs text-muted-foreground">{money(priciest.price)}</p>}
         </div>
         <div className={card}>
-          <p className="text-xs text-muted-foreground">Most popular trainer</p>
-          <p className="font-semibold">{topTrainer && topTrainer.booked > 0 ? topTrainer.name : "—"}</p>
-          {topTrainer && topTrainer.booked > 0 && <p className="text-xs text-muted-foreground">{topTrainer.booked} bookings</p>}
+          <p className="text-xs text-muted-foreground">{T("Most popular trainer")}</p>
+          <p className="font-semibold">{topTrainer && topTrainer.booked > 0 ? tn(topTrainer.name) : "—"}</p>
+          {topTrainer && topTrainer.booked > 0 && <p className="text-xs text-muted-foreground">{TP("{n} booking|{n} bookings", topTrainer.booked)}</p>}
         </div>
         <div className={card}>
-          <p className="text-xs text-muted-foreground">Top earning trainer</p>
-          <p className="font-semibold">{topEarner && topEarner.revenue > 0 ? topEarner.name : "—"}</p>
-          {topEarner && topEarner.revenue > 0 && <p className="text-xs text-muted-foreground">{money(topEarner.revenue)} deposits</p>}
+          <p className="text-xs text-muted-foreground">{T("Top earning trainer")}</p>
+          <p className="font-semibold">{topEarner && topEarner.revenue > 0 ? tn(topEarner.name) : "—"}</p>
+          {topEarner && topEarner.revenue > 0 && <p className="text-xs text-muted-foreground">{T("{amount} deposits", { amount: money(topEarner.revenue) })}</p>}
         </div>
       </div>
 
       {/* Trainers table */}
-      <h3 className="mb-2 text-lg font-bold">Trainers</h3>
+      <h3 className="mb-2 text-lg font-bold">{T("Trainers")}</h3>
       <div className="mb-6 overflow-x-auto rounded-2xl border border-border bg-card">
         <table className="w-full min-w-[560px]">
           <thead className="border-b border-border">
             <tr>
-              <th className={th}>Trainer</th><th className={th}>Sessions</th><th className={th}>Bookings</th>
-              <th className={th}>Fill rate</th><th className={th}>Avg price</th><th className={th}>Deposits</th>
+              <th className={th}>{T("Trainer")}</th><th className={th}>{T("Sessions")}</th><th className={th}>{T("Bookings")}</th>
+              <th className={th}>{T("Fill rate")}</th><th className={th}>{T("Avg price")}</th><th className={th}>{T("Deposits")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {trainerStats.length === 0 && <tr><td className={td} colSpan={6}>No data yet.</td></tr>}
+            {trainerStats.length === 0 && <tr><td className={td} colSpan={6}>{T("No data yet.")}</td></tr>}
             {trainerStats.map((t) => (
               <tr key={t.id}>
-                <td className={`${td} font-semibold`}>{t.name}</td>
+                <td className={`${td} font-semibold`}>{tn(t.name)}</td>
                 <td className={td}>{t.sessions}</td>
                 <td className={td}>{t.booked}</td>
                 <td className={td}>{pct(t.fill)}</td>
@@ -240,18 +241,18 @@ export function AdminStats() {
 
       {/* Sessions table */}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-lg font-bold">Sessions</h3>
+        <h3 className="text-lg font-bold">{T("Sessions")}</h3>
         <label className="flex items-center gap-2 text-sm">
-          Sort by
+          {T("Sort by")}
           <select
             value={sortKey}
             onChange={(e) => setSortKey(e.target.value as SortKey)}
             className="rounded-xl border border-border bg-background px-3 py-2 text-sm"
           >
-            <option value="booked">Most popular (bookings)</option>
-            <option value="fill">Highest fill rate</option>
-            <option value="price">Most expensive</option>
-            <option value="revenue">Most deposits collected</option>
+            <option value="booked">{T("Most popular (bookings)")}</option>
+            <option value="fill">{T("Highest fill rate")}</option>
+            <option value="price">{T("Most expensive")}</option>
+            <option value="revenue">{T("Most deposits collected")}</option>
           </select>
         </label>
       </div>
@@ -259,16 +260,16 @@ export function AdminStats() {
         <table className="w-full min-w-[760px]">
           <thead className="border-b border-border">
             <tr>
-              <th className={th}>Session</th><th className={th}>Trainer</th><th className={th}>Start</th>
-              <th className={th}>Price</th><th className={th}>Booked</th><th className={th}>Fill rate</th><th className={th}>Deposits</th>
+              <th className={th}>{T("Session")}</th><th className={th}>{T("Trainer")}</th><th className={th}>{T("Start")}</th>
+              <th className={th}>{T("Price")}</th><th className={th}>{T("Booked")}</th><th className={th}>{T("Fill rate")}</th><th className={th}>{T("Deposits")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {sortedSessions.length === 0 && <tr><td className={td} colSpan={7}>No sessions yet.</td></tr>}
+            {sortedSessions.length === 0 && <tr><td className={td} colSpan={7}>{T("No sessions yet.")}</td></tr>}
             {sortedSessions.map((s) => (
               <tr key={s.id}>
-                <td className={`${td} font-semibold`}>{s.title}</td>
-                <td className={td}>{s.trainer}</td>
+                <td className={`${td} font-semibold`}>{tc(s.title)}</td>
+                <td className={td}>{tn(s.trainer)}</td>
                 <td className={td}>{s.start ? fmtDate(s.start) : "—"}</td>
                 <td className={td}>{money(s.price)}</td>
                 <td className={td}>{s.booked} / {s.capacity}</td>
@@ -280,7 +281,7 @@ export function AdminStats() {
         </table>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
-        “Deposits collected” = deposits of active (not cancelled) bookings. Cancelled sessions are not counted.
+        {T("“Deposits collected” = deposits of active (not cancelled) bookings. Cancelled sessions are not counted.")}
       </p>
     </section>
   );

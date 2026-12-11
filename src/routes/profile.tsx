@@ -20,6 +20,7 @@ import { AVATAR_TYPES, cleanName, validateAvatarFile, validateMemberName, valida
 import { MemberAvatar } from "@/components/gym/MemberAvatar";
 import { activeMembership, money, visitsLeft } from "@/lib/gym";
 import { useT } from "@/lib/i18n";
+import { T, tc, tn } from "@/lib/i18n";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -66,7 +67,7 @@ function Profile() {
       to: "/membership",
       label: t("profile.membership"),
       description: ms
-        ? t("profile.visitsLeft", { plan: ms.planName, left: visitsLeft(g, ms), total: ms.visits })
+        ? t("profile.visitsLeft", { plan: tc(ms.planName), left: visitsLeft(g, ms), total: ms.visits })
         : t("profile.single"),
       icon: Ticket,
     },
@@ -95,13 +96,13 @@ function Profile() {
       <div className="max-w-md rounded-2xl border border-border bg-card p-6">
 
         {/* Personal information */}
-        <AvatarPicker name={g.name} url={g.avatarUrl} />
+        <AvatarPicker name={tn(g.name)} url={g.avatarUrl} />
 
         {editing ? (
           <EditProfileForm name={g.name} onDone={() => setEditing(false)} />
         ) : (
           <>
-            <Row k={t("profile.name")} v={g.name} />
+            <Row k={t("profile.name")} v={tn(g.name)} />
             <Row k={t("common.email")} v={g.email} />
             <Button variant="outline" size="sm" className="mt-3" onClick={() => setEditing(true)}>
               <Pencil className="mr-1 h-4 w-4" /> {t("profile.edit")}
@@ -290,7 +291,7 @@ function AvatarPicker({ name, url }: { name: string; url?: string | null | undef
     <div className="mb-4 flex items-center gap-4">
       <MemberAvatar name={name} url={url} className="h-20 w-20 text-2xl" />
       <div className="flex flex-col items-start gap-1">
-        <input ref={input} type="file" accept={AVATAR_TYPES.join(",")} className="hidden" onChange={pick} aria-label="Upload profile photo" />
+        <input ref={input} type="file" accept={AVATAR_TYPES.join(",")} className="hidden" onChange={pick} aria-label={T("Upload profile photo")} />
         <Button type="button" size="sm" variant="outline" disabled={saving} onClick={() => input.current?.click()}>
           <Camera className="mr-1 h-4 w-4" /> {saving ? t("common.saving") : url ? t("profile.changePhoto") : t("profile.addPhoto")}
         </Button>
