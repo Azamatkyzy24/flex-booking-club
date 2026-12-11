@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { PHRASES, PHRASE_KEYS } from "./i18n-phrases";
 import { CONTENT, NAMES } from "./i18n-content";
-import { T, TP, tc, tn, transliterate } from "./i18n";
+import { T, TP, tc, tn } from "./i18n";
 import { BUDGET_CHIPS, GREETING, INTEREST_CHIPS, Q_BUDGET, Q_INTEREST, Q_WHEN, START_OVER, WHEN_CHIPS, analyze, englishHints } from "./assistant";
 import { newsCategories } from "./catalog";
 import { searchSessions } from "./search";
@@ -99,13 +99,15 @@ describe("Translating on the page", () => {
     expect(tc("Personal Boxing Session", "en")).toBe("Personal Boxing Session");
   });
 
-  it("LP09: names are written in Cyrillic in Russian and Kazakh", () => {
+  it("LP09: members' names stay exactly as typed in every language; only demo trainers are written in Cyrillic", () => {
+    for (const lang of ["en", "ru", "kk"] as const) {
+      expect(tn("user test", lang)).toBe("user test");
+      expect(tn("Aisha Nurlanqyzy", lang)).toBe("Aisha Nurlanqyzy");
+      expect(tn("аиша", lang)).toBe("аиша");
+    }
     expect(tn("Maya Torres", "ru")).toBe("Майя Торрес");
     expect(tn("Marcus Reed", "kk")).toBe("Маркус Рид");
     expect(tn("Maya Torres", "en")).toBe("Maya Torres");
-    expect(transliterate("Alexander Shevchenko")).toBe("Александер Шевченко");
-    expect(transliterate("Zhanna Kim")).toBe("Жанна Ким");
-    expect(transliterate("Айдана Азаматқызы")).toBe("Айдана Азаматқызы"); // already Cyrillic: unchanged
     expect(Object.values(NAMES).every((n) => !/[A-Za-z]/.test(n))).toBe(true);
   });
 

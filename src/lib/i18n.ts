@@ -333,30 +333,10 @@ export function tc(text: string | null | undefined, lang: Lang = renderLang): st
   return CONTENT[lang][text] ?? PHRASES[lang][text] ?? text;
 }
 
-const DIGRAPHS: [RegExp, string][] = [
-  [/shch/g, "щ"], [/sch/g, "ш"], [/sh/g, "ш"], [/ch/g, "ч"], [/zh/g, "ж"], [/kh/g, "х"], [/ts/g, "ц"],
-  [/ya/g, "я"], [/yu/g, "ю"], [/yo/g, "ё"], [/ye/g, "е"], [/ph/g, "ф"], [/th/g, "т"], [/ck/g, "к"],
-  [/ee/g, "и"], [/oo/g, "у"], [/ey\b/g, "ей"], [/ay\b/g, "ей"], [/y\b/g, "и"],
-];
-const LETTERS: Record<string, string> = {
-  a: "а", b: "б", c: "к", d: "д", e: "е", f: "ф", g: "г", h: "х", i: "и", j: "дж", k: "к", l: "л", m: "м",
-  n: "н", o: "о", p: "п", q: "к", r: "р", s: "с", t: "т", u: "у", v: "в", w: "у", x: "кс", y: "й", z: "з",
-};
-
-/** Writes a Latin name in Cyrillic letters: "Alex Morgan" -> "Алекс Морган". */
-export function transliterate(name: string): string {
-  return name.split(/(\s+|-)/).map((word) => {
-    if (!/[A-Za-z]/.test(word)) return word;
-    let w = word.toLowerCase();
-    for (const [re, to] of DIGRAPHS) w = w.replace(re, to);
-    w = w.replace(/[a-z]/g, (ch) => LETTERS[ch] ?? ch);
-    return word[0] === word[0]!.toUpperCase() ? w.charAt(0).toUpperCase() + w.slice(1) : w;
-  }).join("");
-}
-
-/** A person's name. In Russian and Kazakh it is written in Cyrillic (known trainers by hand, others letter by letter). */
+/** A person's name. Members' names are always shown exactly as they typed them when they registered.
+ *  Only the demo trainers listed in NAMES (i18n-content.ts) are written in Cyrillic in Russian and Kazakh. */
 export function tn(name: string | null | undefined, lang: Lang = renderLang): string {
   if (!name) return name ?? "";
   if (lang === "en") return name;
-  return NAMES[name] ?? transliterate(name);
+  return NAMES[name] ?? name;
 }

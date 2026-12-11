@@ -3,7 +3,8 @@
 // Key = the English text exactly as it is stored. A text that is not here (for example a class a trainer
 // created today) is shown as it was typed. To translate it, add one line to `ru` and one to `kk`.
 
-/** Trainer and demo member names written in Cyrillic (Russian and Kazakh use the same spelling). */
+/** Demo trainer names written in Cyrillic (Russian and Kazakh use the same spelling).
+ *  Members' names are never changed: they are shown exactly as the person typed them. */
 export const NAMES: Record<string, string> = {
   "Maya Torres": "Майя Торрес",
   "Liam Chen": "Лиам Чен",
@@ -11,10 +12,7 @@ export const NAMES: Record<string, string> = {
   "Ava Patel": "Ава Патель",
   "Marcus Reed": "Маркус Рид",
   "Sofia Grant": "София Грант",
-  "Alex Morgan": "Алекс Морган",
-  "Sam Lee": "Сэм Ли",
   "Test Trainer": "Тест Трейнер",
-  "Test Low Balance": "Тест Лоу Баланс",
   TBA: "—",
 };
 
