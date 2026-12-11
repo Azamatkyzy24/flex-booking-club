@@ -274,7 +274,40 @@ export function translateMessage(lang: Lang, message: string) {
 
 /** Date and time in the current language, e.g. "Fri, Nov 27, 9:00 AM" / "пт, 27 нояб., 09:00". */
 export function formatDate(lang: Lang, iso: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) {
+  if (lang === "kk") return formatKazakh(new Date(iso), opts);
   return new Date(iso).toLocaleString(LOCALE[lang], opts);
+}
+
+// Browsers like Chrome have no Kazakh month and day names (they show "M12" and "Sat"),
+// so Kazakh dates are written with our own names, e.g. "сб, 12 жел., 09:00" or "12 желтоқсан 2026 ж.".
+const KK_MONTHS = ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"];
+const KK_MONTHS_SHORT = ["қаң.", "ақп.", "нау.", "сәу.", "мам.", "мау.", "шіл.", "там.", "қыр.", "қаз.", "қар.", "жел."];
+const KK_DAYS = ["жексенбі", "дүйсенбі", "сейсенбі", "сәрсенбі", "бейсенбі", "жұма", "сенбі"];
+const KK_DAYS_SHORT = ["жс", "дс", "сс", "ср", "бс", "жм", "сб"];
+const EN_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function formatKazakh(d: Date, opts: Intl.DateTimeFormatOptions): string {
+  // Take the numbers (in the right time zone) from English, then put Kazakh words around them.
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: opts.timeZone, weekday: opts.weekday ? "short" : undefined, year: opts.year ? "numeric" : undefined,
+    month: opts.month ? "numeric" : undefined, day: opts.day ? "numeric" : undefined,
+    hour: opts.hour ? "2-digit" : undefined, minute: opts.minute ? "2-digit" : undefined, hourCycle: "h23",
+  }).formatToParts(d);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value;
+  const out: string[] = [];
+  const wd = get("weekday");
+  if (wd) { const i = EN_DAYS.indexOf(wd); out.push(opts.weekday === "long" ? KK_DAYS[i] : KK_DAYS_SHORT[i]); }
+  const m = get("month");
+  if (m) {
+    const i = Number(m) - 1;
+    const month = opts.month === "long" ? KK_MONTHS[i] : opts.month === "short" || opts.month === "narrow" ? KK_MONTHS_SHORT[i] : String(m).padStart(2, "0");
+    const day = get("day");
+    const year = get("year");
+    out.push([day, month, year ? `${year} ж.` : ""].filter(Boolean).join(" "));
+  } else if (get("day")) out.push(get("day")!);
+  const h = get("hour");
+  if (h) out.push(`${h}:${get("minute") ?? "00"}`);
+  return out.join(", ");
 }
 
 const useLang = () => useSyncExternalStore(subscribe, getLang, () => "en" as Lang);

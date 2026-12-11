@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { PHRASES, PHRASE_KEYS } from "./i18n-phrases";
 import { CONTENT, NAMES } from "./i18n-content";
-import { T, TP, tc, tn } from "./i18n";
+import { T, TP, tc, tn, formatDate } from "./i18n";
 import { BUDGET_CHIPS, GREETING, INTEREST_CHIPS, Q_BUDGET, Q_INTEREST, Q_WHEN, START_OVER, WHEN_CHIPS, analyze, englishHints } from "./assistant";
 import { newsCategories } from "./catalog";
 import { searchSessions } from "./search";
@@ -142,5 +142,15 @@ describe("Translating on the page", () => {
     expect(p.askedInterest).toBe(1);
     expect(p.askedBudget).toBe(true);
     expect(p.budget).toBe("any");
+  });
+
+  it("LP13: Kazakh dates use Kazakh month and day names (not \"M12\" or \"Sat\")", () => {
+    const iso = "2026-12-12T09:05:00Z"; // Saturday
+    const utc = { timeZone: "UTC" } as const;
+    expect(formatDate("kk", iso, { ...utc, weekday: "short", month: "short", day: "numeric" })).toBe("сб, 12 жел.");
+    expect(formatDate("kk", iso, { ...utc, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })).toBe("сб, 12 жел., 09:05");
+    expect(formatDate("kk", iso, { ...utc, weekday: "long", month: "long", day: "numeric" })).toBe("сенбі, 12 желтоқсан");
+    expect(formatDate("kk", iso, { ...utc, month: "long", day: "numeric", year: "numeric" })).toBe("12 желтоқсан 2026 ж.");
+    expect(formatDate("kk", iso, { ...utc, month: "long" })).toBe("желтоқсан");
   });
 });
